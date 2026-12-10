@@ -31,3 +31,5 @@ export { getDashboardStats } from './stats';
 export type { DashboardStats } from './stats';
 export { segmentsRepo } from './repos/segmentsRepo';
 export type { SegmentRow, SegmentInput, SegmentPatch, SegmentStatus } from './repos/segmentsRepo';
+export { notesRepo } from './repos/notesRepo';
+export type { NoteRow, NoteInput } from './repos/notesRepo';

@@ -247,3 +247,26 @@ describe('deletion safety', () => {
     expect(canDeleteAudio({ ...base, status: 'summarized' })).toBe(true);
   });
 });
+
+describe('SegmentQueue keepAudio', () => {
+  it('keeps the audio file and leaves the segment summarized while keepAudio is on', async () => {
+    const remove = jest.fn(async () => undefined);
+    let keep = true;
+    const queue = new SegmentQueue(
+      { transcribe: async () => [{ startMs: 0, endMs: 1, text: 'x' }] },
+      { summarize: async () => ({ summary: 's' }) },
+      { remove },
+      { keepAudio: () => keep, sleep: async () => undefined },
+    );
+    const s = await mk(0, 'queued');
+    await queue.enqueue(s.id);
+    const row = await segmentsRepo.getById(s.id);
+    expect(row?.status).toBe('summarized');
+    expect(row?.audio_path).toBe('/a/0.m4a');
+    expect(remove).not.toHaveBeenCalled();
+    keep = false;
+    await queue.resume();
+    expect(remove).toHaveBeenCalledWith('/a/0.m4a');
+    expect((await segmentsRepo.getById(s.id))?.status).toBe('done');
+  });
+});

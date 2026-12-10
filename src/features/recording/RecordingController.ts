@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 import { meetingsRepo } from '@/db';
 
+import { persistMark, registerClosedSegment } from './registerSegment';
+import { getSegmentQueue, getStorageBudget } from './services';
 import { normalizeLevel, pushLevel } from './level';
 import { createSegmentRecorder } from './expoBackend';
 import { buildTimeline, type TimelineItem } from './timeline';
@@ -19,14 +21,14 @@ export interface RecordingMark {
   text: string;
 }
 
-/**
- * Temporary sink for closed segments.
- * TODO(db-wiring): replace the console call with segmentsRepo.create/update
- * (status 'queued', audio_path, duration_ms, bytes) once DB/AI pipeline is connected.
- */
-export const handleSegmentClosed: SegmentClosedHandler = (segment) => {
-  console.log('[recording] segment closed', segment);
+/** Persists the closed segment (status 'queued') and hands it to the processing queue. */
+export const handleSegmentClosed: SegmentClosedHandler = async (segment) => {
   useRecordingStore.getState().addClosed(segment);
+  try {
+    await registerClosedSegment(segment, (id) => getSegmentQueue().enqueue(id));
+  } catch (e) {
+    console.warn('[recording] could not persist segment', e);
+  }
 };
 
 interface RecordingState {
@@ -72,7 +74,7 @@ function get() {
 }
 
 export const recordingController = {
-  /** Recovers crash leftovers; call once at app start. Returns how many segments were recovered. */
+  /** Recovers crash leftovers and registers them in the DB; call once at app start. Returns how many were recovered. */
   recoverOrphans(): number {
     const found = get().recoverOrphans();
     for (const s of found) void handleSegmentClosed(s);
@@ -83,6 +85,10 @@ export const recordingController = {
     useRecordingStore.setState({ closed: [], levels: [], marks: [] });
     // Before the first segment, rescue any leftovers so they are not overwritten.
     recordingController.recoverOrphans();
+    const budget = await getStorageBudget()
+      .canStartRecording()
+      .catch(() => ({ ok: true as const }));
+    if (!budget.ok) return { ok: false, reason: 'storage', message: budget.message };
     const r = await get().start(meetingId);
     if (r.ok) await meetingsRepo.update(meetingId, { status: 'recording' });
     return r;
@@ -109,8 +115,13 @@ export const recordingController = {
 };
 
 function addMark(kind: RecordingMark['kind'], text: string) {
-  // TODO(db-wiring): persist as notes (meeting_id, at_ms, text) via the notes repo.
   const atMs = get().getSnapshot().elapsedMs;
+  const meetingId = get().getSnapshot().meetingId;
+  if (meetingId) {
+    void persistMark(meetingId, { kind, text, atMs }).catch((e) =>
+      console.warn('[recording] could not persist mark', e),
+    );
+  }
   useRecordingStore.setState((st) => ({
     marks: [...st.marks, { id: ++markId, atMs, kind, text }],
   }));

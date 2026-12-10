@@ -39,6 +39,7 @@ function ActiveRecording({ meetingId }: { meetingId: string }) {
   const marks = useRecordingStore((s) => s.marks);
   const timeline = useRecordingStore(selectTimeline);
   const [problem, setProblem] = useState<Problem>(null);
+  const [problemMsg, setProblemMsg] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState('');
 
@@ -48,9 +49,13 @@ function ActiveRecording({ meetingId }: { meetingId: string }) {
 
   const start = useCallback(async () => {
     setProblem(null);
+    setProblemMsg(null);
     try {
       const r = await recordingController.start(meetingId);
-      if (!r.ok) setProblem(r.reason);
+      if (!r.ok) {
+        setProblem(r.reason);
+        setProblemMsg(r.message ?? null);
+      }
     } catch {
       setProblem('error');
     }
@@ -99,7 +104,7 @@ function ActiveRecording({ meetingId }: { meetingId: string }) {
     problem === 'permission'
       ? t.record.permissionDenied
       : problem === 'storage'
-        ? t.record.storageLow
+        ? (problemMsg ?? t.record.storageLow)
         : problem === 'busy'
           ? t.record.busy
           : problem === 'error'

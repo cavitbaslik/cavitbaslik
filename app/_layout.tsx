@@ -4,19 +4,22 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { selectIsSignedIn, useAuthStore } from '@/features/auth';
-import { recordingController } from '@/features/recording';
+import { recordingController, resumeSegmentQueue } from '@/features/recording';
 
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const signedIn = useAuthStore(selectIsSignedIn);
-  // Rescue audio left by a crash/kill during a previous recording.
+  // Continue half-done segments, then rescue audio left by a crash/kill (registered in the DB).
   useEffect(() => {
-    try {
-      recordingController.recoverOrphans();
-    } catch (e) {
-      console.warn('[recording] orphan recovery failed', e);
-    }
+    void (async () => {
+      try {
+        await resumeSegmentQueue();
+        recordingController.recoverOrphans();
+      } catch (e) {
+        console.warn('[recording] startup resume/recovery failed', e);
+      }
+    })();
   }, []);
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,6 +1,9 @@
 import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
+import { formatDuration } from '@/lib/format';
+import { getSegmentQueue } from '@/features/recording/services';
+import { canRetry, formatMegabytes } from '@/features/recording/segmentView';
 import { useNow } from '@/lib/useNow';
 import { formatDayOnly, formatWhen } from '@/lib/datetime';
 import { go, goBack } from '@/lib/nav';
@@ -15,6 +18,7 @@ import {
   useDeleteMeeting,
   useMeeting,
   useMeetingActions,
+  useMeetingSegments,
   useParticipants,
   useTeams,
 } from './hooks';
@@ -25,6 +29,7 @@ export function MeetingDetailScreen({ id }: { id: string }) {
   const meeting = useMeeting(id);
   const participants = useParticipants(id);
   const actions = useMeetingActions(id);
+  const segments = useMeetingSegments(id);
   const teams = useTeams();
   const del = useDeleteMeeting();
   const m = meeting.data;
@@ -123,6 +128,50 @@ export function MeetingDetailScreen({ id }: { id: string }) {
               <Text key={`${i}-${l}`} style={[th.typography.body, { color: th.colors.text }]}>
                 {i + 1}. {l}
               </Text>
+            ))
+          )}
+        </View>
+        <View style={{ gap: th.space.sm }}>
+          {h(t.meetings.detail.segments)}
+          {(segments.data ?? []).length === 0 ? (
+            <Text style={[th.typography.body, { color: th.colors.textMuted }]}>
+              {t.meetings.detail.segmentsEmpty}
+            </Text>
+          ) : (
+            segments.data!.map((sg) => (
+              <Card key={sg.id}>
+                <View style={{ gap: th.space.xs }}>
+                  <Text style={[th.typography.bodyStrong, { color: th.colors.text }]}>
+                    {t.meetings.detail.segmentLabel} {sg.idx + 1} ·{' '}
+                    {formatDuration(sg.duration_ms ?? 0)} · {formatMegabytes(sg.bytes)}
+                  </Text>
+                  <Text
+                    style={[
+                      th.typography.caption,
+                      { color: sg.status === 'failed' ? th.colors.danger : th.colors.textMuted },
+                    ]}
+                  >
+                    {t.meetings.detail.segmentStatus[sg.status]}
+                  </Text>
+                  {sg.error ? (
+                    <Text style={[th.typography.caption, { color: th.colors.danger }]}>
+                      {sg.error}
+                    </Text>
+                  ) : null}
+                  {canRetry(sg.status) ? (
+                    <Button
+                      size="md"
+                      variant="secondary"
+                      label={t.meetings.detail.retrySegment}
+                      onPress={() =>
+                        void getSegmentQueue()
+                          .retryFailed(sg.id)
+                          .finally(() => void segments.refetch())
+                      }
+                    />
+                  ) : null}
+                </View>
+              </Card>
             ))
           )}
         </View>

@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { t } from '@/i18n';
 import { seedDemoData } from '@/dev/seedDemoData';
 import { useAuthStore, useSession } from '@/features/auth';
+import { useKeepAudio } from '@/features/recording';
 import { goBack } from '@/lib/nav';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { SegmentedControl } from '@/ui/SegmentedControl';
 import { useTheme, useThemeStore, type ThemePreference } from '@/ui/theme';
+
+import { StorageSection } from './StorageSection';
 
 const OPTIONS: readonly { value: ThemePreference; label: string }[] = [
   { value: 'system', label: t.settings.themeSystem },
@@ -24,6 +27,8 @@ export function SettingsScreen() {
   const signOut = useAuthStore((s) => s.signOut);
   const { orgId, userId, user } = useSession();
   const qc = useQueryClient();
+  const keepAudio = useKeepAudio((s) => s.keepAudio);
+  const setKeepAudio = useKeepAudio((s) => s.setKeepAudio);
   const [seedMsg, setSeedMsg] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
 
@@ -47,6 +52,18 @@ export function SettingsScreen() {
         <View style={{ gap: th.space.sm }}>
           <Text style={label}>{t.settings.theme}</Text>
           <SegmentedControl options={OPTIONS} value={pref} onChange={setPref} />
+        </View>
+        <StorageSection />
+        <View style={{ gap: th.space.sm }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <Text style={label}>{t.settings.deleteAudio}</Text>
+            <Switch value={!keepAudio} onValueChange={(v) => setKeepAudio(!v)} />
+          </View>
+          <Text style={[th.typography.caption, { color: th.colors.textMuted }]}>
+            {t.settings.deleteAudioHint}
+          </Text>
         </View>
         <View style={{ gap: th.space.sm }}>
           <Text style={label}>{t.settings.account}</Text>

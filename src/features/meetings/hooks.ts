@@ -4,6 +4,7 @@ import {
   actionsRepo,
   meetingsRepo,
   participantsRepo,
+  segmentsRepo,
   teamsRepo,
   type MeetingFilter,
   type MeetingRow,
@@ -126,3 +127,10 @@ export function useDeleteMeeting() {
     },
   });
 }
+
+export const useMeetingSegments = (id: string) =>
+  useQuery({
+    queryKey: ['meetings', 'segments', id] as const,
+    queryFn: () => segmentsRepo.listByMeeting(id),
+    refetchInterval: 3000, // statuses change in the background (queue)
+  });

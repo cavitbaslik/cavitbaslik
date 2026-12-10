@@ -24,7 +24,7 @@ export interface RecorderSnapshot {
 }
 
 export type CanStartResult =
-  { ok: true } | { ok: false; reason: 'permission' | 'storage' | 'busy' };
+  { ok: true } | { ok: false; reason: 'permission' | 'storage' | 'busy'; message?: string };
 
 /** Minimal surface of a platform recorder (expo-audio AudioRecorder adapts to this). */
 export interface AudioRecorderLike {

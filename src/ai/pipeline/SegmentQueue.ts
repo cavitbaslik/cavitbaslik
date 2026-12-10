@@ -12,6 +12,8 @@ export interface SegmentQueueOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Battery/thermal gate: return false to defer heavy work (segments stay queued). */
   canRun?: () => Promise<boolean>;
+  /** DEV/test switch: when it returns true the audio file is kept even after processing. */
+  keepAudio?: () => boolean;
   now?: () => number;
 }
 
@@ -36,6 +38,7 @@ export class SegmentQueue {
   private readonly baseDelayMs: number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly canRun: () => Promise<boolean>;
+  private readonly keepAudio: () => boolean;
   private readonly now: () => number;
   private readonly listeners = new Set<(e: QueueEvent) => void>();
   private pending: string[] = [];
@@ -51,6 +54,7 @@ export class SegmentQueue {
     this.baseDelayMs = opts.baseDelayMs ?? 5000;
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.canRun = opts.canRun ?? (async () => true);
+    this.keepAudio = opts.keepAudio ?? (() => false);
     this.now = opts.now ?? Date.now;
   }
 
@@ -107,6 +111,7 @@ export class SegmentQueue {
 
   /** Deletes the audio file iff transcript + report are committed. Returns whether it was deleted. */
   async deleteAudioIfSafe(segmentId: string): Promise<boolean> {
+    if (this.keepAudio()) return false;
     const s = await segmentsRepo.getById(segmentId);
     if (!s || !s.audio_path || !canDeleteAudio(s)) return false;
     await this.audio.remove(s.audio_path);
