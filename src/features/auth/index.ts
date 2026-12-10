@@ -1,2 +1,4 @@
-// features/auth modülü (sonraki fazlarda doldurulacak).
-export {};
+export { authService, selectIsSignedIn, useAuthStore } from './store';
+export { AuthError } from './types';
+export type { AuthService, User, UserRole } from './types';
+export * from './validation';

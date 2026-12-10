@@ -12,7 +12,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 
 ## Faz 1 — Çekirdek (offline)
 - [ ] SQLite şema + migrasyon + repository katmanı — veri-ai
-- [ ] Auth ekranları (taslak, mock) — mobil
+- [x] Auth ekranları (taslak, mock) — mobil
 - [ ] Toplantılar: liste/takvim/oluştur/düzenle — mobil
 - [ ] Aksiyonlar: liste/durum/yerel bildirim — mobil
 - [ ] Dashboard — mobil
