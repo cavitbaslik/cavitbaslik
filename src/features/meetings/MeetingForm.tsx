@@ -22,7 +22,7 @@ type Props = {
   onSubmit: (
     values: MeetingFormValues,
     scheduledAt: number | null,
-    startRecording: boolean,
+    next: 'none' | 'record' | 'upload',
   ) => void;
   onCancel: () => void;
 };
@@ -49,11 +49,11 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
   const applyShortcut = (ts: number) =>
     setV((s) => ({ ...s, date: formatDateInput(ts), time: formatTimeInput(ts) }));
 
-  const submit = (start: boolean) => {
+  const submit = (next: 'none' | 'record' | 'upload') => {
     const r = validateMeetingForm(v);
     if (!r.ok) return setErrors(r.errors);
     setErrors({});
-    onSubmit(v, r.scheduledAt, start);
+    onSubmit(v, r.scheduledAt, next);
   };
 
   const saveTeam = async () => {
@@ -246,14 +246,21 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
               fullWidth
               loading={busy}
               label={t.meetings.form.createAndRecord}
-              onPress={() => submit(true)}
+              onPress={() => submit('record')}
+            />
+            <Button
+              fullWidth
+              variant="secondary"
+              disabled={busy}
+              label={t.meetings.form.createAndUpload}
+              onPress={() => submit('upload')}
             />
             <Button
               fullWidth
               variant="secondary"
               disabled={busy}
               label={t.meetings.form.create}
-              onPress={() => submit(false)}
+              onPress={() => submit('none')}
             />
           </>
         ) : (
@@ -262,7 +269,7 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
             fullWidth
             loading={busy}
             label={t.meetings.form.saveChanges}
-            onPress={() => submit(false)}
+            onPress={() => submit('none')}
           />
         )}
         <Button

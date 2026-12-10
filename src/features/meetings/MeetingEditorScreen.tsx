@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
 
+import { Alert } from 'react-native';
+
+import { pickAndImportAudio } from '@/features/recording/importAudio';
 import { t } from '@/i18n';
 import { useNow } from '@/lib/useNow';
 import { goBack, replace } from '@/lib/nav';
@@ -48,13 +51,18 @@ export function MeetingEditorScreen({ id }: { id?: string }) {
           busy={save.isPending}
           error={save.isError ? t.meetings.form.saveError : undefined}
           onCancel={goBack}
-          onSubmit={(values, scheduledAt, startRecording) =>
+          onSubmit={(values, scheduledAt, next) =>
             save.mutate(
               { id, values, scheduledAt, existingIds: participants.data?.map((p) => p.id) },
               {
                 onSuccess: (m) => {
-                  if (startRecording) replace(`/record?meetingId=${m.id}`);
-                  else if (id) goBack();
+                  if (next === 'record') replace(`/record?meetingId=${m.id}`);
+                  else if (next === 'upload') {
+                    void pickAndImportAudio(m.id).then((r) => {
+                      if (r === 'error') Alert.alert(t.upload.pickError);
+                      replace(`/meeting/${m.id}`);
+                    });
+                  } else if (id) goBack();
                   else {
                     replace(`/meeting/${m.id}`);
                   }

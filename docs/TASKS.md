@@ -18,11 +18,11 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [x] Dashboard — mobil
 
 ## Faz 2 — Kayıt ve transkript
-- [ ] Arka planda dayanıklı ses kaydı: 5 dk dilimler, 2 sn örtüşme, kesinti kurtarma — mobil
-- [ ] StorageBudget servisi (2 GB sınırı, boş alan uyarısı, ses silme) — veri-ai
-- [ ] Ses dosyası yükleme — mobil
-- [ ] Model indirme yöneticisi (Wi-Fi uyarısı, devam ettirme, silme) — veri-ai
-- [ ] whisper.rn entegrasyonu, chunk + kuyruk + ilerleme — veri-ai
+- [x] Arka planda dayanıklı ses kaydı: 5 dk dilimler, 2 sn örtüşme (örtüşme yok: en küçük boşluklu durdur-başlat), kesinti kurtarma — mobil (cihazda test edilmedi)
+- [x] StorageBudget servisi (2 GB sınırı, boş alan uyarısı, ses silme) — veri-ai
+- [x] Ses dosyası yükleme — mobil (tek dilim; 5 dk kesme Whisper aşamasında) (cihazda test edilmedi)
+- [x] Model indirme yöneticisi (Wi-Fi uyarısı, devam ettirme, silme) — veri-ai
+- [ ] whisper.rn entegrasyonu, chunk + kuyruk + ilerleme — veri-ai (kuyruk altyapısı SegmentQueue hazır; whisper.rn kaldı)
 - [ ] Transkript ekranı + oynatıcı senkronu — mobil
 
 ## Faz 3 — Yapay zekâ çıktıları

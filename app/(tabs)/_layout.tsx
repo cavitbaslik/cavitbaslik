@@ -1,10 +1,13 @@
 import { Tabs } from 'expo-router';
 
+import { useRecordingStore } from '@/features/recording';
 import { t } from '@/i18n';
 
 export default function TabsLayout() {
+  // Recording mode hides the tab bar (docs/design/SCREENS.md §4).
+  const recording = useRecordingStore((s) => s.snapshot.state !== 'idle');
   return (
-    <Tabs>
+    <Tabs screenOptions={{ tabBarStyle: recording ? { display: 'none' } : undefined }}>
       <Tabs.Screen name="index" options={{ title: t.tabs.home }} />
       <Tabs.Screen name="meetings" options={{ title: t.tabs.meetings }} />
       <Tabs.Screen name="record" options={{ title: t.tabs.record }} />

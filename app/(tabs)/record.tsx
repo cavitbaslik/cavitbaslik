@@ -1,6 +1,5 @@
-import { t } from '@/i18n';
-import { Placeholder } from '@/ui';
+import { RecordScreen } from '@/features/recording';
 
 export default function Screen() {
-  return <Placeholder title={t.tabs.record} message={t.placeholder.record} />;
+  return <RecordScreen />;
 }

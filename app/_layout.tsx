@@ -1,13 +1,23 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { selectIsSignedIn, useAuthStore } from '@/features/auth';
+import { recordingController } from '@/features/recording';
 
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const signedIn = useAuthStore(selectIsSignedIn);
+  // Rescue audio left by a crash/kill during a previous recording.
+  useEffect(() => {
+    try {
+      recordingController.recoverOrphans();
+    } catch (e) {
+      console.warn('[recording] orphan recovery failed', e);
+    }
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="auto" />
