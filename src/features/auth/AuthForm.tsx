@@ -8,14 +8,14 @@ import {
   Text,
   TextInput,
   type TextInputProps,
-  useColorScheme,
   View,
 } from 'react-native';
 
-import { getTheme, type Theme } from '@/ui/tokens';
+import { useTheme } from '@/ui/theme';
+import type { Theme } from '@/ui/tokens';
 
 export function useAuthTheme(): Theme {
-  return getTheme(useColorScheme() === 'dark' ? 'dark' : 'light');
+  return useTheme();
 }
 
 export function AuthScreen({

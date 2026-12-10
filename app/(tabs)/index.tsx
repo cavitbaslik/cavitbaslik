@@ -1,6 +1,3 @@
-import { t } from '@/i18n';
-import { Placeholder } from '@/ui';
+import { DashboardScreen } from '@/features/dashboard';
 
-export default function Screen() {
-  return <Placeholder title={t.tabs.home} message={t.placeholder.home} />;
-}
+export default DashboardScreen;

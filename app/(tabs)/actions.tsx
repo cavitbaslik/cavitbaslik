@@ -1,6 +1,3 @@
-import { t } from '@/i18n';
-import { Placeholder } from '@/ui';
+import { ActionsScreen } from '@/features/actions';
 
-export default function Screen() {
-  return <Placeholder title={t.tabs.actions} message={t.placeholder.actions} />;
-}
+export default ActionsScreen;

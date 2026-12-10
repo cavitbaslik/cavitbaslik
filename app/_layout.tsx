@@ -14,6 +14,11 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="meeting/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="meeting/[id]/index" />
+          <Stack.Screen name="meeting/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="settings" />
+          <Stack.Screen name="more" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" />

@@ -1,6 +1,3 @@
-import { t } from '@/i18n';
-import { Placeholder } from '@/ui';
+import { MeetingsScreen } from '@/features/meetings';
 
-export default function Screen() {
-  return <Placeholder title={t.tabs.meetings} message={t.placeholder.meetings} />;
-}
+export default MeetingsScreen;
