@@ -11,7 +11,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [x] CI iskeleti (GitHub Actions ci.yml, eas.json profilleri, npm run size bundle bütçesi) — qa-devops
 
 ## Faz 1 — Çekirdek (offline)
-- [ ] SQLite şema + migrasyon + repository katmanı — veri-ai
+- [x] SQLite şema + migrasyon + repository katmanı — veri-ai
 - [x] Auth ekranları (taslak, mock) — mobil
 - [ ] Toplantılar: liste/takvim/oluştur/düzenle — mobil
 - [ ] Aksiyonlar: liste/durum/yerel bildirim — mobil
