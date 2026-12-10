@@ -44,8 +44,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Link EAS project (first run creates it)
-        run: eas init --force --non-interactive
+      - name: Link EAS project
+        run: |
+          if grep -q '"projectId"' app.json; then
+            echo "EAS projectId found in app.json, skipping eas init."
+          else
+            eas init --force --non-interactive
+          fi
 
       - name: Start build (does not wait)
         run: |
