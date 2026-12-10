@@ -78,4 +78,32 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_outbox_status ON outbox(status, created_at)`,
     ],
   },
+  {
+    version: 2,
+    name: 'recording_segments_queue',
+    statements: [
+      `CREATE TABLE recording_segments_new (${common},
+        meeting_id TEXT NOT NULL,
+        idx INTEGER NOT NULL,
+        start_ms INTEGER NOT NULL,
+        end_ms INTEGER,
+        audio_path TEXT,
+        status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('recording','queued','transcribing','summarizing','summarized','done','failed')),
+        duration_ms INTEGER,
+        bytes INTEGER,
+        error TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        transcript_ready INTEGER NOT NULL DEFAULT 0,
+        transcript_json TEXT,
+        report_json TEXT)`,
+      `INSERT INTO recording_segments_new (id, org_id, created_at, updated_at, deleted_at, meeting_id, idx, start_ms, end_ms, audio_path, status)
+        SELECT id, org_id, created_at, updated_at, deleted_at, meeting_id, idx, start_ms, end_ms, audio_path,
+          CASE status WHEN 'recorded' THEN 'queued' WHEN 'transcribed' THEN 'summarizing' WHEN 'reported' THEN 'done' ELSE status END
+        FROM recording_segments`,
+      `DROP TABLE recording_segments`,
+      `ALTER TABLE recording_segments_new RENAME TO recording_segments`,
+      `CREATE INDEX idx_segments_meeting ON recording_segments(meeting_id, idx)`,
+      `CREATE INDEX idx_segments_status ON recording_segments(status)`,
+    ],
+  },
 ];
