@@ -1,0 +1,60 @@
+name: EAS Build (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile (preview = standalone APK for testing)
+        default: preview
+        type: choice
+        options:
+          - preview
+          - development
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK on EAS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN secret is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Link EAS project (first run creates it)
+        run: eas init --force --non-interactive
+
+      - name: Start build (does not wait)
+        run: |
+          eas build --platform android --profile "${{ inputs.profile }}" \
+            --non-interactive --no-wait --json | tee build.json
+          {
+            echo "### EAS build started"
+            echo ""
+            echo "Open the link below on your Android phone when the build finishes (about 15-20 min)."
+            echo ""
+            node -e "const b=JSON.parse(require('fs').readFileSync('build.json','utf8'));const x=Array.isArray(b)?b[0]:b;console.log(x.buildDetailsPageUrl||JSON.stringify(x))"
+          } >> "$GITHUB_STEP_SUMMARY"
