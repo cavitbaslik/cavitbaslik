@@ -7,7 +7,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [ ] Şartname + mimari kullanıcı onayı (K1, K2) — müdür
 - [x] Tasarım tokenları (MoMent pembe/magenta, açık/koyu), ana bileşenler — ui-ux
 - [x] 10 ekranın mobil tel kafesi (metin tabanlı + kısa HTML) — ui-ux
-- [ ] Expo projesi, klasör yapısı, lint/test/CI iskeleti — mobil + qa-devops
+- [x] Expo projesi, klasör yapısı, lint/test iskeleti — mobil (CI iskeleti qa-devops için açık)
 
 ## Faz 1 — Çekirdek (offline)
 - [ ] SQLite şema + migrasyon + repository katmanı — veri-ai

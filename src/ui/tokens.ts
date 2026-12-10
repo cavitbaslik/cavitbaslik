@@ -79,7 +79,12 @@ export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xx
 export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
 /** Minimum touch target (iOS HIG 44 pt, Android 48 dp). */
-export const touch = { min: 44, comfortable: 48, recordButton: 88, recordButtonCompact: 56 } as const;
+export const touch = {
+  min: 44,
+  comfortable: 48,
+  recordButton: 88,
+  recordButtonCompact: 56,
+} as const;
 
 export const layout = {
   screenPadding: space.lg,
@@ -116,16 +121,52 @@ export const typography: Record<
   body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, fontWeight: '400' },
   bodyStrong: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, fontWeight: '500' },
   caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, fontWeight: '400' },
-  label: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0.2 },
-  timer: { fontFamily: fonts.bold, fontSize: 44, lineHeight: 52, fontWeight: '700', letterSpacing: 1 },
+  label: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
+    letterSpacing: 0.2,
+  },
+  timer: {
+    fontFamily: fonts.bold,
+    fontSize: 44,
+    lineHeight: 52,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
 };
 
 /** Cross-platform shadows (iOS shadow* + Android elevation). */
 export const shadow = {
-  none: { shadowColor: '#000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 },
-  card: { shadowColor: '#3A0A20', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  raised: { shadowColor: '#3A0A20', shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  record: { shadowColor: '#E91E63', shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  none: {
+    shadowColor: '#000',
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
+  },
+  card: {
+    shadowColor: '#3A0A20',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  raised: {
+    shadowColor: '#3A0A20',
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
+  },
+  record: {
+    shadowColor: '#E91E63',
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
+  },
 } as const;
 
 export const motion = { fast: 120, base: 200, slow: 320 } as const;

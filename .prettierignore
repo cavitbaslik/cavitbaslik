@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+coverage
+package-lock.json
+docs
+.claude
+assets
+CLAUDE.md
+src/ui/tokens.ts
