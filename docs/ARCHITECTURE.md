@@ -50,8 +50,17 @@ Kayıt (parça parça diske yazılır, kesilse de kaybolmaz)
 - Ağır işlem koşulları: şarjda veya pil > %30, sıcaklık yüksekse duraklat. iOS arka plan sınırı: uzun işlem için uygulama açıkken "işleniyor" ekranı + bittiğinde yerel bildirim; Android'de foreground service.
 - Hafıza araması: FTS5 → ilgili parçalar → seçili motorla yanıt; kaynak linkli; yoksa "bulunamadı".
 
+### Dilimli işleme (5 dk) ve depolama bütçesi
+- `recording_segments(meeting_id, idx, start_ms, audio_path, status: recording|queued|transcribing|summarized|failed, transcript_ready, report_id)`.
+- Kaydedici her 5 dk'da dosyayı kapatıp yenisini açar (kesintisiz geçiş, ~0 boşluk; dilim sınırında 2 sn örtüşme ile kelime kaybı önlenir).
+- Dilim işleyici kuyruğu: `queued → transcribing → summarizing → done`, ardından **ses dosyası silinir**; sıra dışı/başarısız dilim yeniden denenir (ses silinmeden önce transkript + rapor DB'ye commit edilmiş olmalı).
+- Dilim raporu: yalnız o dilimin transkripti + önceki dilimlerden kısa "bağlam notu" (≤ 300 token) ile üretilir → bağlam küçük, hızlı.
+- **Nihai rapor (map-reduce):** dilim raporları + aksiyon/karar listeleri tek istemde birleştirilir (gerekirse hiyerarşik: 5 dilim → ara özet → nihai); transkriptin tamamı yerine raporlar kullanılır, bu yüzden 40–120 dk toplantı tek bağlama sığar. Çelişki kuralı: sonraki dilim önceki kararı geçersiz kılar.
+- Depolama: `StorageBudget` servisi — uygulama verisi (DB + sesler + modeller) takip edilir, 2 GB sınırı; model önbelleği en büyük kalem (yerel LLM 0,8–2 GB), bu yüzden yerel LLM ve Whisper `small` birlikte seçilirse uyarı; kayıt öncesi boş alan kontrolü.
+- Tahmini ses boyutu: 40 dk ≈ 10 MB, yani asıl risk modellerdir; video kaydedilmediği için toplantı süresi depolamayı zorlamaz.
+
 ## Veri modeli (özet)
-`users, orgs, teams, team_members, meetings(type, status, engine, scheduled_at, location_mode, project, agenda, destroy_at), participants, recordings, transcript_segments(start_ms, end_ms, speaker, text), notes, summaries, decisions, actions(owner, due, status), minutes(status: draft|approved|distributed, approved_by, version), consents, audit_logs, notifications, outbox(local), model_files(local)`. Tüm tablolar `org_id` taşır; RLS ile org + ekip bazlı erişim.
+`users, orgs, teams, team_members, invites(code, email, team_id, expires_at, role), meeting_segment_reports, meetings(type, status, engine, scheduled_at, location_mode, project, agenda, destroy_at), participants, recordings, transcript_segments(start_ms, end_ms, speaker, text), notes, summaries, decisions, actions(owner, due, status), minutes(status: draft|approved|distributed, approved_by, version), consents, audit_logs, notifications, outbox(local), model_files(local)`. Tüm tablolar `org_id` taşır; RLS ile org + ekip bazlı erişim.
 
 ## API (Supabase) — sözleşme önce yazılır
 Auth (e-posta, Apple, Google) · `meetings`, `actions`, `minutes` CRUD (PostgREST) · Edge Functions: `summarize` (Gemini proxy + kota), `distribute-minutes` (e-posta/push), `purge-expired` (zamanlanmış otomatik imha) · Realtime: onay/aksiyon bildirimleri.

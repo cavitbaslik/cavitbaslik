@@ -17,7 +17,8 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [ ] Dashboard — mobil
 
 ## Faz 2 — Kayıt ve transkript
-- [ ] Arka planda dayanıklı ses kaydı (parçalı yazım, kesinti kurtarma) — mobil
+- [ ] Arka planda dayanıklı ses kaydı: 5 dk dilimler, 2 sn örtüşme, kesinti kurtarma — mobil
+- [ ] StorageBudget servisi (2 GB sınırı, boş alan uyarısı, ses silme) — veri-ai
 - [ ] Ses dosyası yükleme — mobil
 - [ ] Model indirme yöneticisi (Wi-Fi uyarısı, devam ettirme, silme) — veri-ai
 - [ ] whisper.rn entegrasyonu, chunk + kuyruk + ilerleme — veri-ai
@@ -26,6 +27,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 ## Faz 3 — Yapay zekâ çıktıları
 - [ ] PII maskeleme (+ birim testler) — veri-ai
 - [ ] Engine arayüzü: Gemini (Edge Function) ve yerel llama.rn — veri-ai + backend
+- [ ] Dilim raporu (5 dk) + canlı rapor akışı; toplantı sonu nihai rapor (map-reduce, çelişki/tekilleştirme) — veri-ai
 - [ ] Özet/karar/aksiyon JSON şeması + şablonlar (6 toplantı türü) — veri-ai
 - [ ] Çalışma alanı 4 adımlı akış — mobil
 - [ ] Tutanak: taslak, düzenle, onay, PDF/DOCX, dağıtım — mobil + backend
@@ -34,7 +36,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [ ] Supabase şeması + RLS + Auth — backend
 - [ ] Sync (outbox) — veri-ai + backend
 - [ ] Push bildirimleri — backend + mobil
-- [ ] Katılımcı / ekip / davet — backend + mobil
+- [ ] Katılımcı / ekip / davet (davet kodu + e-posta, süreli kod) — backend + mobil
 - [ ] KVKK: onay kaydı, otomatik imha işi, denetim logu — backend
 
 ## Faz 5 — Hafıza, analitik, yönetim
