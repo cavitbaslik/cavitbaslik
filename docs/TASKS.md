@@ -8,6 +8,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [x] Tasarım tokenları (MoMent pembe/magenta, açık/koyu), ana bileşenler — ui-ux
 - [x] 10 ekranın mobil tel kafesi (metin tabanlı + kısa HTML) — ui-ux
 - [x] Expo projesi, klasör yapısı, lint/test iskeleti — mobil (CI iskeleti qa-devops için açık)
+- [x] CI iskeleti (GitHub Actions ci.yml, eas.json profilleri, npm run size bundle bütçesi) — qa-devops
 
 ## Faz 1 — Çekirdek (offline)
 - [ ] SQLite şema + migrasyon + repository katmanı — veri-ai

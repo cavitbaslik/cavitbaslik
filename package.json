@@ -10,7 +10,8 @@
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "size": "expo export --platform android --output-dir dist && node scripts/check-bundle-size.mjs dist"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
@@ -37,5 +38,8 @@
     "prettier": "^3.10.2",
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
