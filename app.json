@@ -7,7 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "moment",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "app.moment.mobil" },
+    "ios": {
+      "bundleIdentifier": "app.moment.mobil"
+    },
     "android": {
       "package": "app.moment.mobil",
       "adaptiveIcon": {
@@ -18,6 +20,14 @@
       }
     },
     "plugins": ["expo-router", "expo-sqlite"],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    },
+    "owner": "cavit09",
+    "extra": {
+      "eas": {
+        "projectId": "7ee76b0c-3834-446b-a151-f0cfee01295b"
+      }
+    }
   }
 }
