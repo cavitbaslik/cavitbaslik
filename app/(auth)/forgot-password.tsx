@@ -35,7 +35,7 @@ export default function ForgotPassword() {
       />
       <ErrorText>{authErrorMessage(error)}</ErrorText>
       <Button label={t.auth.sendLink} onPress={() => void submit()} disabled={busy} />
-      <Button label={t.auth.toSignIn} variant="link" onPress={() => router.back()} />
+      <Button label={t.auth.toSignIn} variant="link" onPress={() => router.replace('/sign-in')} />
     </AuthScreen>
   );
 }

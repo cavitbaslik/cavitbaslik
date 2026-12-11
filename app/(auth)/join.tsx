@@ -66,7 +66,7 @@ export default function Join() {
       />
       <ErrorText>{authErrorMessage(error)}</ErrorText>
       <Button label={t.auth.join} onPress={submit} disabled={busy} />
-      <Button label={t.auth.toSignIn} variant="link" onPress={() => router.back()} />
+      <Button label={t.auth.toSignIn} variant="link" onPress={() => router.replace('/sign-in')} />
     </AuthScreen>
   );
 }

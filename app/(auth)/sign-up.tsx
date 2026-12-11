@@ -49,7 +49,7 @@ export default function SignUp() {
       />
       <ErrorText>{authErrorMessage(error)}</ErrorText>
       <Button label={t.auth.signUp} onPress={submit} disabled={busy} />
-      <Button label={t.auth.toSignIn} variant="link" onPress={() => router.back()} />
+      <Button label={t.auth.toSignIn} variant="link" onPress={() => router.replace('/sign-in')} />
     </AuthScreen>
   );
 }
