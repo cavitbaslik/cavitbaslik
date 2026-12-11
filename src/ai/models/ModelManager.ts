@@ -16,6 +16,8 @@ export interface DownloadDriver {
     onProgress: (received: number, total: number) => void,
     resumeData?: string,
   ): DownloadTask;
+  /** Optional: resume data rebuilt from a partial file's size when the app was killed mid-download. */
+  resumeFromPartial?(partBytes: number): string | null;
 }
 
 export interface ModelFs {
@@ -66,6 +68,8 @@ interface Entry {
   error?: string;
   task?: DownloadTask;
   resumeData?: string | null;
+  /** Last total reported by the transport (content-length); 0 = unknown. */
+  reportedTotal: number;
 }
 
 export class ModelManager {
@@ -107,7 +111,13 @@ export class ModelManager {
   private entry(id: string): Entry {
     let e = this.entries.get(id);
     if (!e) {
-      e = { state: 'not_installed', received: 0, total: this.spec(id).sizeBytes, verified: false };
+      e = {
+        state: 'not_installed',
+        received: 0,
+        total: this.spec(id).sizeBytes,
+        verified: false,
+        reportedTotal: 0,
+      };
       this.entries.set(id, e);
     }
     return e;
@@ -133,9 +143,12 @@ export class ModelManager {
       e.state = 'installed';
       e.received = e.total = (await this.fs.size(this.finalPath(id))) ?? e.total;
     } else if (await this.fs.exists(this.partPath(id))) {
-      const meta = await this.fs.readText(this.metaPath(id));
+      const partBytes = (await this.fs.size(this.partPath(id))) ?? 0;
+      const meta =
+        (await this.fs.readText(this.metaPath(id))) ??
+        (partBytes > 0 ? (this.driver.resumeFromPartial?.(partBytes) ?? null) : null);
       e.resumeData = meta;
-      e.received = (await this.fs.size(this.partPath(id))) ?? 0;
+      e.received = partBytes;
       e.state = meta ? 'paused' : 'not_installed';
       if (!meta) await this.fs.remove(this.partPath(id)); // cannot resume without resume data
     } else {
@@ -194,6 +207,7 @@ export class ModelManager {
       (received, total) => {
         e.received = received;
         e.total = total || spec.sizeBytes;
+        e.reportedTotal = total;
         this.emit({ type: 'progress', id, receivedBytes: e.received, totalBytes: e.total });
       },
       resumeData ?? undefined,
@@ -220,6 +234,11 @@ export class ModelManager {
         }
         e.verified = true;
       } else {
+        // No streaming hasher: size check against the server-reported length detects truncation.
+        const actualSize = await this.fs.size(this.partPath(id));
+        if (e.reportedTotal > 0 && actualSize !== null && actualSize !== e.reportedTotal) {
+          return this.fail(id, 'size_mismatch', false);
+        }
         e.verified = false; // TODO(verify): catalog has no checksum yet
       }
       await this.fs.move(this.partPath(id), this.finalPath(id));

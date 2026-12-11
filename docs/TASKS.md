@@ -25,7 +25,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [x] Kayıt başlangıç çökmesi + hata günlüğü: RecordScreen zustand seçici sonsuz döngüsü düzeltildi, başlatma yolu savunmacı, ErrorBoundary + global hata yakalayıcı + errors.log + Ayarlar/Hata günlüğü, render testi — mobil (cihazda test edilmedi)
 - [x] Kayıt güvenilirliği + dinleme: move idempotent (Destination already exists), dilim tek-sefer kapatma, SQLite yazma kuyruğu + busy_timeout + SQLITE_BUSY yeniden deneme, Bitir özeti, dilim oynatıcı + sıralı dinleme, Çıktı bölümleri, Depolama'da klasör sayacı — mobil (cihazda test edilmedi)
 - [x] Model indirme yöneticisi (Wi-Fi uyarısı, devam ettirme, silme) — veri-ai
-- [ ] whisper.rn entegrasyonu, chunk + kuyruk + ilerleme — veri-ai (kuyruk altyapısı SegmentQueue hazır; whisper.rn kaldı)
+- [x] whisper.rn entegrasyonu: WhisperTranscriber + yerel AAC→WAV modülü, model kataloğu/ayarlar UI, kuyruk kapısı (kayıtta bekle) — veri-ai (cihazda test edilmedi; native modül derlenmedi)
 - [ ] Transkript ekranı + oynatıcı senkronu — mobil
 
 ## Faz 3 — Yapay zekâ çıktıları

@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/ui/SegmentedControl';
 import { useTheme, useThemeStore, type ThemePreference } from '@/ui/theme';
 
 import { ErrorLogSection } from './ErrorLogSection';
+import { ModelsSection } from './ModelsSection';
 import { StorageSection } from './StorageSection';
 
 const OPTIONS: readonly { value: ThemePreference; label: string }[] = [
@@ -54,6 +55,7 @@ export function SettingsScreen() {
           <Text style={label}>{t.settings.theme}</Text>
           <SegmentedControl options={OPTIONS} value={pref} onChange={setPref} />
         </View>
+        <ModelsSection />
         <StorageSection />
         <ErrorLogSection />
         <View style={{ gap: th.space.sm }}>

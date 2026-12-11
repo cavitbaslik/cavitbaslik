@@ -1,5 +1,7 @@
 // Production drivers for ModelManager (expo-file-system, loaded lazily; not used by unit tests).
 // TODO(verify): module path 'expo-file-system/legacy' depends on the installed expo-file-system version.
+import { Platform } from 'react-native';
+
 import type { DownloadDriver, ModelFs, NetworkInfo } from './ModelManager';
 
 interface ResumableLike {
@@ -30,6 +32,8 @@ const load = (): FsLike =>
 export function createExpoDownloadDriver(): DownloadDriver {
   const FS = load();
   return {
+    // Android resume data is the byte offset (HTTP Range); iOS data is an opaque blob, so no fallback there.
+    resumeFromPartial: (bytes) => (Platform.OS === 'android' ? String(bytes) : null),
     create(url, dest, onProgress, resumeData) {
       const r = FS.createDownloadResumable(
         url,

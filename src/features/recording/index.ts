@@ -11,6 +11,13 @@ export { useKeepAudio, getStorageBudget, getSegmentQueue, deleteSegmentAudio } f
 export { formatMegabytes, canRetry } from './segmentView';
 /** App start: resume segments left half-done by a crash/kill. */
 export const resumeSegmentQueue = () => queue().resume();
+export { startAiAutostart } from './aiAutostart';
+export {
+  useModels,
+  selectWhisperInstalled,
+  getModelManager,
+  setPreferredModel,
+} from './aiServices';
 export { summaryFromParams, type FinishSummary } from './savedSummary';
 export {
   PlayAllButton,

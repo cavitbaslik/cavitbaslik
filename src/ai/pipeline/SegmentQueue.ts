@@ -19,7 +19,12 @@ export interface SegmentQueueOptions {
 
 export type QueueEvent =
   | { type: 'status'; segmentId: string; status: SegmentRow['status'] }
-  | { type: 'retry'; segmentId: string; attempt: number; delayMs: number; error: string };
+  | { type: 'retry'; segmentId: string; attempt: number; delayMs: number; error: string }
+  | { type: 'deferred'; segmentId: string; error: string };
+
+/** Errors flagged `deferred` (no API key, offline, quota) leave the segment waiting without using up attempts. */
+const isDeferred = (e: unknown): boolean =>
+  typeof e === 'object' && e !== null && (e as { deferred?: unknown }).deferred === true;
 
 /** Safe-to-delete rule: transcript and report are both committed. */
 export function canDeleteAudio(s: SegmentRow): boolean {
@@ -139,25 +144,33 @@ export class SegmentQueue {
         return;
       }
       const id = this.pending.shift()!;
-      await this.process(id);
+      if ((await this.process(id)) === 'deferred') {
+        this.pending = []; // same blocker for every segment; resume() retries later
+        return;
+      }
     }
   }
 
-  private async process(id: string): Promise<void> {
+  private async process(id: string): Promise<'ok' | 'deferred'> {
     for (;;) {
       const s = await segmentsRepo.getById(id);
-      if (!s || s.status === 'failed' || s.status === 'recording') return;
-      if (s.status === 'done' && !s.audio_path) return;
+      if (!s || s.status === 'failed' || s.status === 'recording') return 'ok';
+      if (s.status === 'done' && !s.audio_path) return 'ok';
       try {
         await this.step(s);
-        return;
+        return 'ok';
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
+        if (isDeferred(err)) {
+          await segmentsRepo.update(id, { error: message }, this.now());
+          this.emit({ type: 'deferred', segmentId: id, error: message });
+          return 'deferred';
+        }
         const attempts = s.attempts + 1;
         if (attempts >= this.maxAttempts) {
           await segmentsRepo.update(id, { status: 'failed', attempts, error: message }, this.now());
           this.emit({ type: 'status', segmentId: id, status: 'failed' });
-          return;
+          return 'ok';
         }
         const delayMs = this.baseDelayMs * 2 ** (attempts - 1);
         await segmentsRepo.update(id, { attempts, error: message }, this.now());

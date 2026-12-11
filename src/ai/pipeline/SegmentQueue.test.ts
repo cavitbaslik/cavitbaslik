@@ -270,3 +270,26 @@ describe('SegmentQueue keepAudio', () => {
     expect((await segmentsRepo.getById(s.id))?.status).toBe('done');
   });
 });
+
+describe('SegmentQueue deferred errors', () => {
+  it('keeps the segment summarizing without counting attempts, then finishes on resume', async () => {
+    let blocked = true;
+    const summarize = jest.fn(async () => {
+      if (blocked) throw Object.assign(new Error('Gemini anahtarı girilmedi'), { deferred: true });
+      return { summary: 's', decisions: [], actions: [], notes: [] };
+    });
+    const { queue } = setup({ summarizer: { summarize } });
+    const s = await mk(0, 'queued');
+    await queue.enqueue(s.id);
+    let row = await segmentsRepo.getById(s.id);
+    expect(row?.status).toBe('summarizing');
+    expect(row?.attempts).toBe(0);
+    expect(row?.error).toBe('Gemini anahtarı girilmedi');
+    expect(row?.transcript_ready).toBe(1);
+    blocked = false;
+    await queue.resume();
+    row = await segmentsRepo.getById(s.id);
+    expect(row?.status).toBe('done');
+    expect(row?.error).toBeNull();
+  });
+});

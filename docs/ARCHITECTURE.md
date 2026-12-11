@@ -59,6 +59,13 @@ Kayıt (parça parça diske yazılır, kesilse de kaybolmaz)
 - Depolama: `StorageBudget` servisi — uygulama verisi (DB + sesler + modeller) takip edilir, 2 GB sınırı; model önbelleği en büyük kalem (yerel LLM 0,8–2 GB), bu yüzden yerel LLM ve Whisper `small` birlikte seçilirse uyarı; kayıt öncesi boş alan kontrolü.
 - Tahmini ses boyutu: 40 dk ≈ 10 MB, yani asıl risk modellerdir; video kaydedilmediği için toplantı süresi depolamayı zorlamaz.
 
+### Cihaz içi Whisper (whisper.rn 0.7.4) — ses girdisi kararı
+- Doğrulama (node_modules/whisper.rn yerel kodu): `transcribe()` yalnız **WAV 16-bit PCM** (mono/stereo, kendi yeniden örnekler) kabul eder; AAC/MP3/FLAC çözülmez. expo-audio Android'de WAV/PCM kaydı vermediği için kayıt formatı (kesintiye dayanıklı ADTS .aac) korunur.
+- Seçim: küçük yerel Expo modülü `modules/moment-audio` (Kotlin, Android `MediaExtractor`+`MediaCodec`, akışlı → 16 kHz mono WAV; Google servisi yok, APK etkisi ≈ 0). Geçici WAV her dilimde silinir. iOS: `.m4a` için henüz çözücü yok (TODO, hedef cihaz Android).
+- Bellek/eşzamanlılık: tek model bağlamı, tek eşzamanlı transkripsiyon, 60 sn boşta kalınca bağlam serbest. Model yoksa `MODEL_MISSING`.
+- Kayıt önceliği: kayıt sürerken `canRun()` false → dilimler `queued` kalır, kayıt bitince/model kurulunca `queue.resume()` (aiAutostart). Pil/sıcaklık geçidi için expo-battery henüz yok (TODO).
+- Model: varsayılan `whisper-base-q5` (~60 MB), seçenek `small-q5` (~190 MB); sha256 yok → indirme sonrası sunucu content-length ile boyut doğrulaması. İndirme Android'de kill sonrası `.part` boyutundan (HTTP Range) devam eder.
+
 ## Veri modeli (özet)
 `users, orgs, teams, team_members, invites(code, email, team_id, expires_at, role), meeting_segment_reports, meetings(type, status, engine, scheduled_at, location_mode, project, agenda, destroy_at), participants, recordings, transcript_segments(start_ms, end_ms, speaker, text), notes, summaries, decisions, actions(owner, due, status), minutes(status: draft|approved|distributed, approved_by, version), consents, audit_logs, notifications, outbox(local), model_files(local)`. Tüm tablolar `org_id` taşır; RLS ile org + ekip bazlı erişim.
 

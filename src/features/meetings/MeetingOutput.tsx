@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import type { NoteRow, SegmentRow } from '@/db';
 import { t } from '@/i18n';
 import { formatDuration } from '@/lib/format';
+import { selectWhisperInstalled, useModels } from '@/features/recording';
 import { Card, useTheme } from '@/ui';
 
 import { buildReports, buildSummary, buildTranscript } from './outputView';
@@ -10,6 +11,9 @@ import { buildReports, buildSummary, buildTranscript } from './outputView';
 /** Transcript, summary, segment reports, notes and bookmarks of a meeting (read-only). */
 export function MeetingOutput({ segments, notes }: { segments: SegmentRow[]; notes: NoteRow[] }) {
   const th = useTheme();
+  const modelInstalled = useModels(selectWhisperInstalled);
+  const modelReady = useModels((s) => s.ready);
+  const waiting = segments.some((s) => s.status === 'queued');
   const transcript = buildTranscript(segments);
   const reports = buildReports(segments);
   const summary = buildSummary(reports);
@@ -27,7 +31,11 @@ export function MeetingOutput({ segments, notes }: { segments: SegmentRow[]; not
     <>
       <View style={{ gap: th.space.sm }}>
         {h(o.transcript)}
-        {preview}
+        {waiting && modelReady && !modelInstalled ? (
+          <Text style={[th.typography.caption, { color: th.colors.warning }]}>
+            {o.modelMissing}
+          </Text>
+        ) : null}
         {transcript.length === 0 ? (
           <Text style={muted}>{o.transcriptEmpty}</Text>
         ) : (

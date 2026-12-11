@@ -7,7 +7,7 @@ import { selectIsSignedIn, useAuthStore } from '@/features/auth';
 import { installGlobalErrorHandlers, logError } from '@/lib/errorLog';
 import { hydrateTheme } from '@/ui';
 import { AppErrorBoundary } from '@/ui/AppErrorBoundary';
-import { recordingController, resumeSegmentQueue } from '@/features/recording';
+import { recordingController, resumeSegmentQueue, startAiAutostart } from '@/features/recording';
 
 installGlobalErrorHandlers();
 hydrateTheme();
@@ -19,6 +19,7 @@ export default function RootLayout() {
   useEffect(() => {
     void (async () => {
       try {
+        startAiAutostart();
         await resumeSegmentQueue();
         recordingController.recoverOrphans();
       } catch (e) {

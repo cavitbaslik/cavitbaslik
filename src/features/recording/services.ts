@@ -2,12 +2,13 @@
 import { create } from 'zustand';
 
 import { segmentsRepo } from '@/db';
-import { FakeSummarizer, FakeTranscriber } from '@/ai/pipeline/fakes';
+import { RoutingSummarizer } from '@/ai/summarize/routing';
 import { SegmentQueue, canDeleteAudio } from '@/ai/pipeline/SegmentQueue';
 import type { AudioStore } from '@/ai/pipeline/types';
 import { StorageBudget, type StorageSources } from '@/ai/storage/StorageBudget';
 import { createExpoStorageFs } from '@/ai/storage/expoStorageFs';
 
+import { canTranscribeNow, getModelManager, getWhisperTranscriber, useModels } from './aiServices';
 import { expoFs } from './expoBackend';
 
 /**
@@ -27,8 +28,9 @@ export const expoAudioStore: AudioStore = {
 
 let queue: SegmentQueue | null = null;
 export function getSegmentQueue(): SegmentQueue {
-  queue ??= new SegmentQueue(new FakeTranscriber(), new FakeSummarizer(), expoAudioStore, {
+  queue ??= new SegmentQueue(getWhisperTranscriber(), new RoutingSummarizer(), expoAudioStore, {
     keepAudio: () => useKeepAudio.getState().keepAudio,
+    canRun: canTranscribeNow, // model installed + not recording; otherwise segments stay queued
   });
   return queue;
 }
@@ -43,9 +45,11 @@ export const storageSources: StorageSources = {
       processed: canDeleteAudio(s),
     }));
   },
-  // TODO(model-manager): list installed models once a ModelManager instance is wired.
   async listModels() {
-    return [];
+    const active = useModels.getState().preferredId;
+    return (await getModelManager())
+      .installedPaths()
+      .map((m) => ({ ...m, inUse: m.id === active }));
   },
 };
 
