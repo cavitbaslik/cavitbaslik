@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, BackHandler, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMeeting } from '@/features/meetings';
 import { t } from '@/i18n';
 import { formatDuration } from '@/lib/format';
+import { logError } from '@/lib/errorLog';
 import { go, goBack, replace } from '@/lib/nav';
 import { Button, EmptyState, TextField, useTheme } from '@/ui';
 
@@ -37,7 +38,10 @@ function ActiveRecording({ meetingId }: { meetingId: string }) {
   const snap = useRecordingStore((s) => s.snapshot);
   const levels = useRecordingStore((s) => s.levels);
   const marks = useRecordingStore((s) => s.marks);
-  const timeline = useRecordingStore(selectTimeline);
+  // Select stable slices and derive the timeline in useMemo: a selector returning a fresh array
+  // makes zustand v5 loop forever ("Maximum update depth exceeded") and crashed release builds.
+  const closed = useRecordingStore((s) => s.closed);
+  const timeline = useMemo(() => selectTimeline({ snapshot: snap, closed }), [snap, closed]);
   const [problem, setProblem] = useState<Problem>(null);
   const [problemMsg, setProblemMsg] = useState<string | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -56,7 +60,8 @@ function ActiveRecording({ meetingId }: { meetingId: string }) {
         setProblem(r.reason);
         setProblemMsg(r.message ?? null);
       }
-    } catch {
+    } catch (e) {
+      logError('recordScreen.start', e);
       setProblem('error');
     }
   }, [meetingId]);

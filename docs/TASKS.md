@@ -22,6 +22,7 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [x] StorageBudget servisi (2 GB sınırı, boş alan uyarısı, ses silme) — veri-ai
 - [x] Ses dosyası yükleme — mobil (tek dilim; 5 dk kesme Whisper aşamasında) (cihazda test edilmedi)
 - [x] Kaydı DB/kuyruğa bağlama: dilim → segmentsRepo + SegmentQueue (sahte motorlar), notlar → notes, Kayıt dilimleri bölümü, Depolama ayarları, keepAudio anahtarı (açık) — mobil (cihazda test edilmedi)
+- [x] Kayıt başlangıç çökmesi + hata günlüğü: RecordScreen zustand seçici sonsuz döngüsü düzeltildi, başlatma yolu savunmacı, ErrorBoundary + global hata yakalayıcı + errors.log + Ayarlar/Hata günlüğü, render testi — mobil (cihazda test edilmedi)
 - [x] Model indirme yöneticisi (Wi-Fi uyarısı, devam ettirme, silme) — veri-ai
 - [ ] whisper.rn entegrasyonu, chunk + kuyruk + ilerleme — veri-ai (kuyruk altyapısı SegmentQueue hazır; whisper.rn kaldı)
 - [ ] Transkript ekranı + oynatıcı senkronu — mobil

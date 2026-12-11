@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { meetingsRepo } from '@/db';
+import { logError } from '@/lib/errorLog';
 
 import { persistMark, registerClosedSegment } from './registerSegment';
 import { getSegmentQueue, getStorageBudget } from './services';
@@ -49,7 +50,7 @@ export const useRecordingStore = create<RecordingState>((set) => ({
   addClosed: (s) => set((st) => ({ closed: [...st.closed.filter((c) => c.idx !== s.idx), s] })),
 }));
 
-export const selectTimeline = (st: RecordingState): TimelineItem[] => {
+export const selectTimeline = (st: Pick<RecordingState, 'snapshot' | 'closed'>): TimelineItem[] => {
   const cur =
     st.snapshot.state === 'idle'
       ? null
@@ -81,16 +82,40 @@ export const recordingController = {
     return found.length;
   },
 
+  /** Never throws: every step is guarded and failures are logged and returned as reason 'error'. */
   async start(meetingId: string): Promise<CanStartResult> {
+    const fail = (step: string, e: unknown): CanStartResult => {
+      logError(`recording.start/${step}`, e);
+      return { ok: false, reason: 'error' };
+    };
     useRecordingStore.setState({ closed: [], levels: [], marks: [] });
-    // Before the first segment, rescue any leftovers so they are not overwritten.
-    recordingController.recoverOrphans();
-    const budget = await getStorageBudget()
-      .canStartRecording()
-      .catch(() => ({ ok: true as const }));
-    if (!budget.ok) return { ok: false, reason: 'storage', message: budget.message };
-    const r = await get().start(meetingId);
-    if (r.ok) await meetingsRepo.update(meetingId, { status: 'recording' });
+    try {
+      // Before the first segment, rescue any leftovers so they are not overwritten.
+      recordingController.recoverOrphans();
+    } catch (e) {
+      logError('recording.start/recoverOrphans', e); // not fatal
+    }
+    try {
+      const budget = await getStorageBudget()
+        .canStartRecording()
+        .catch(() => ({ ok: true as const }));
+      if (!budget.ok) return { ok: false, reason: 'storage', message: budget.message };
+    } catch (e) {
+      logError('recording.start/storageBudget', e); // not fatal: the platform check runs next
+    }
+    let r: CanStartResult;
+    try {
+      r = await get().start(meetingId);
+    } catch (e) {
+      return fail('recorder', e);
+    }
+    if (r.ok) {
+      try {
+        await meetingsRepo.update(meetingId, { status: 'recording' });
+      } catch (e) {
+        logError('recording.start/meetingStatus', e); // recording itself is running
+      }
+    }
     return r;
   },
 

@@ -230,6 +230,16 @@ export const tr = {
     calendar: 'Takvim',
     loadError: 'Ana sayfa yüklenemedi.',
   },
+  errors: {
+    title: 'Bir sorun oluştu',
+    detail: 'Hata detayı:',
+    retry: 'Yeniden dene',
+    logTitle: 'Hata günlüğü',
+    logEmpty: 'Kayıtlı hata yok.',
+    logClear: 'Temizle',
+    logShow: 'Göster',
+    logHide: 'Gizle',
+  },
   settings: {
     title: 'Ayarlar',
     moreTitle: 'Daha Fazla',

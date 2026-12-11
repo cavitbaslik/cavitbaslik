@@ -4,8 +4,11 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { selectIsSignedIn, useAuthStore } from '@/features/auth';
+import { installGlobalErrorHandlers, logError } from '@/lib/errorLog';
+import { AppErrorBoundary } from '@/ui/AppErrorBoundary';
 import { recordingController, resumeSegmentQueue } from '@/features/recording';
 
+installGlobalErrorHandlers();
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
@@ -17,26 +20,28 @@ export default function RootLayout() {
         await resumeSegmentQueue();
         recordingController.recoverOrphans();
       } catch (e) {
-        console.warn('[recording] startup resume/recovery failed', e);
+        logError('startup-recovery', e);
       }
     })();
   }, []);
   return (
-    <QueryClientProvider client={queryClient}>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="meeting/new" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="meeting/[id]/index" />
-          <Stack.Screen name="meeting/[id]/edit" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="settings" />
-          <Stack.Screen name="more" />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="meeting/new" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="meeting/[id]/index" />
+            <Stack.Screen name="meeting/[id]/edit" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="more" />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   );
 }
