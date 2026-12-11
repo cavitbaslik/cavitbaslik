@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { t } from '@/i18n';
 import type { ActionRow as Row } from '@/db';
 import { formatDayOnly } from '@/lib/datetime';
+import { StatusBadge, type BadgeTone } from '@/ui/StatusBadge';
 import { useTheme } from '@/ui/theme';
 
 import { daysOverdue, dueState } from './logic';
@@ -20,6 +21,13 @@ export function ActionRow({ action, now, onToggle, onPress }: Props) {
       : state === 'overdue'
         ? t.date.daysOverdue(Math.max(1, daysOverdue(action.due, now)))
         : formatDayOnly(action.due, now);
+  const badge: { label: string; tone: BadgeTone } = done
+    ? { label: t.actions.statuses.done, tone: 'success' }
+    : state === 'overdue'
+      ? { label: t.actions.views.overdue, tone: 'danger' }
+      : action.status === 'in_progress'
+        ? { label: t.actions.statuses.in_progress, tone: 'info' }
+        : { label: t.actions.statuses.open, tone: 'neutral' };
   const dueColor = state === 'overdue' ? c.danger : state === 'soon' ? c.warning : c.textMuted;
   return (
     <View
@@ -85,10 +93,11 @@ export function ActionRow({ action, now, onToggle, onPress }: Props) {
           {action.title}
         </Text>
         <Text style={[th.typography.caption, { color: done ? c.textMuted : dueColor }]}>
-          {state === 'overdue' && !done ? '⚠ ' : ''}
           {dueText}
-          {action.status === 'in_progress' ? ` · ${t.actions.statuses.in_progress}` : ''}
         </Text>
+        <View style={{ marginTop: 2 }}>
+          <StatusBadge label={badge.label} tone={badge.tone} />
+        </View>
       </Pressable>
     </View>
   );

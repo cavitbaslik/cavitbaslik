@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { Wordmark } from '@/ui/Brand';
 import { useTheme } from '@/ui/theme';
 import type { Theme } from '@/ui/tokens';
 
@@ -44,6 +45,9 @@ export function AuthScreen({
         }}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={{ paddingBottom: th.space.md }}>
+          <Wordmark size={44} />
+        </View>
         <Text style={[th.typography.display, { color: th.colors.text }]}>{title}</Text>
         {subtitle ? (
           <Text style={[th.typography.body, { color: th.colors.textMuted }]}>{subtitle}</Text>

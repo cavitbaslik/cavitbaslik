@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
+import { TabHeader } from '@/features/shell';
 import { t } from '@/i18n';
 import { useNow } from '@/lib/useNow';
 import type { ActionRow as Row } from '@/db';
@@ -38,7 +39,7 @@ export function ActionsScreen() {
   const overdueCount = overdue.data?.length ?? 0;
 
   return (
-    <Screen title={t.actions.title}>
+    <Screen header={<TabHeader title={t.tabs.actions} />}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

@@ -52,3 +52,12 @@ Kaynak: `src/ui/tokens.ts`. Tüm etkileşimli öğeler ≥44 pt dokunma alanı (
 
 ## Yardımcı
 - `TextField` (48 yükseklik, hata metni), `SegmentedControl` (Yerel/Gemini motor seçimi, Yüz yüze/Çevrimiçi), `EmptyState` (ikon+metin+CTA), `Skeleton`, `BottomSheet`, `Toast`, `LevelMeter`, `LiveReportCard` (dilim raporu: özet/karar/aksiyon/not).
+
+## Marka ve üst çubuk (Toplu paket 2)
+- `Icon` (src/ui/Icon.tsx): yalnızca `@expo/vector-icons/Ionicons` (tek font, ~384 KB). Başka ikon ailesi import edilmez.
+- `BrandMark`: View ile çizilmiş yuvarlak köşeli magenta kare + beyaz "M" (resim yok). `Wordmark`: BrandMark + "MoMent" + küçük "TOPLANTI ASİSTANI"; giriş ekranları ve ana ekran başlığında.
+- `AppHeader` (src/ui) + `TabHeader` (src/features/shell, veriye bağlı): tüm sekmelerde ortak. Sol: ekran adı (ana ekranda Wordmark); sağ: zil (rozet = onay bekleyen + gecikmiş aksiyon, 99+ üst sınır; şimdilik Ana Sayfa'ya gider), güneş/ay tema anahtarı (kalıcı), avatar (baş harfler; Daha Fazla). Sekme navigatörünün kendi başlığı kapalı (`headerShown: false`); ekranlar `<Screen header={<TabHeader/>}>` kullanır.
+- `StatusBadge`: tonlu rozet (neutral/info/success/warning/danger) — toplantı durumu (Planlandı=info, Kayıtta=danger, İşleniyor=warning, Hazır/Tamamlandı=success) ve aksiyon durumu.
+- `NextMeetingHero` (dashboard): düz magenta (#C2185B) kart + yarı saydam dekoratif daireler, beyaz yazı; CTA "Kayda başla" / "Toplantı planla".
+- `StatTile.icon`: sol ikon rozeti. `EmptyState.icon`: yuvarlak ikon (varsayılan tepsi). MeetingCard: tür ikonu (src/features/meetings/typeIcon.ts) + durum rozeti.
+- Kontrast: `src/ui/contrast.ts` + test, açık/koyu palet metin/arka plan ve rozet tonları >= 4.5:1 (success/warning/danger tonları bu yüzden koyulaştırıldı/açıldı).

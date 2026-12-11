@@ -10,12 +10,14 @@ import { markedDays } from '@/features/meetings/calendar';
 import { go } from '@/lib/nav';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { TabHeader } from '@/features/shell';
 import { Chip } from '@/ui/Chip';
 import { ErrorState } from '@/ui/EmptyState';
-import { HeaderButton, Screen } from '@/ui/Screen';
+import { Screen } from '@/ui/Screen';
 import { StatTile } from '@/ui/StatTile';
 import { useTheme } from '@/ui/theme';
 
+import { NextMeetingHero } from './NextMeetingHero';
 import { useDashboardStats, useMeetingPreview, useNextMeeting } from './hooks';
 
 export function DashboardScreen() {
@@ -59,10 +61,7 @@ export function DashboardScreen() {
   );
 
   return (
-    <Screen
-      title={t.app.name}
-      right={<HeaderButton glyph="⋯" label={t.settings.moreTitle} onPress={() => go('/more')} />}
-    >
+    <Screen header={<TabHeader title={t.tabs.home} home />}>
       {stats.isError ? (
         <ErrorState message={t.dashboard.loadError} retryLabel={t.common.retry} onRetry={refresh} />
       ) : (
@@ -80,25 +79,15 @@ export function DashboardScreen() {
             </Text>
           ) : null}
 
-          {next.data ? (
-            <View style={{ gap: th.space.sm }}>
-              {h(t.dashboard.next)}
-              <MeetingCard
-                meeting={next.data}
-                now={now}
-                highlight
-                onPress={() => go(`/meeting/${next.data!.id}`)}
-              />
-            </View>
-          ) : next.isSuccess ? (
-            <Card tone="accent">
-              <View style={{ gap: th.space.md }}>
-                <Text style={[th.typography.heading, { color: th.colors.text }]}>
-                  {t.dashboard.nextEmpty}
-                </Text>
-                <Button label={t.dashboard.plan} onPress={() => go('/meeting/new')} />
-              </View>
-            </Card>
+          {next.isSuccess ? (
+            <NextMeetingHero
+              meeting={next.data}
+              now={now}
+              onOpen={() => next.data && go(`/meeting/${next.data.id}`)}
+              onCta={() =>
+                next.data ? go(`/record?meetingId=${next.data.id}`) : go('/meeting/new')
+              }
+            />
           ) : null}
 
           <View style={{ gap: th.space.md }}>
@@ -106,14 +95,20 @@ export function DashboardScreen() {
               <StatTile
                 value={s?.monthMeetings ?? null}
                 label={t.dashboard.stats.month}
+                icon="calendar-outline"
                 onPress={() => go('/meetings')}
               />
-              <StatTile value={s?.transcriptReady ?? null} label={t.dashboard.stats.transcript} />
+              <StatTile
+                value={s?.transcriptReady ?? null}
+                label={t.dashboard.stats.transcript}
+                icon="document-text-outline"
+              />
             </View>
             <View style={{ flexDirection: 'row', gap: th.space.md }}>
               <StatTile
                 value={s?.openActions ?? null}
                 label={t.dashboard.stats.actions}
+                icon="checkbox-outline"
                 note={
                   s && s.overdueActions > 0
                     ? t.dashboard.stats.overdueNote(s.overdueActions)
@@ -122,7 +117,11 @@ export function DashboardScreen() {
                 tone={s && s.overdueActions > 0 ? 'danger' : 'default'}
                 onPress={() => go('/actions')}
               />
-              <StatTile value={s?.pendingApproval ?? null} label={t.dashboard.stats.pending} />
+              <StatTile
+                value={s?.pendingApproval ?? null}
+                label={t.dashboard.stats.pending}
+                icon="hourglass-outline"
+              />
             </View>
           </View>
 

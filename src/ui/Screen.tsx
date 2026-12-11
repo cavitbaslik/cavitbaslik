@@ -9,12 +9,14 @@ type Props = {
   title?: string;
   children: ReactNode;
   right?: ReactNode;
+  /** Tab header (AppHeader); replaces the title row and applies the top safe-area inset. */
+  header?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
 };
 
 /** Screen frame: safe-area top inset, themed background, title row. */
-export function Screen({ title, children, right, onBack, backLabel }: Props) {
+export function Screen({ title, children, right, header, onBack, backLabel }: Props) {
   const th = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -22,10 +24,11 @@ export function Screen({ title, children, right, onBack, backLabel }: Props) {
       style={{
         flex: 1,
         backgroundColor: th.colors.bg,
-        paddingTop: title === undefined ? 0 : insets.top,
+        paddingTop: title === undefined && !header ? 0 : insets.top,
       }}
     >
-      {title === undefined ? null : (
+      {header ?? null}
+      {title === undefined || header ? null : (
         <View
           style={{
             flexDirection: 'row',

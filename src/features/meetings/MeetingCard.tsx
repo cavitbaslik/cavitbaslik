@@ -1,21 +1,14 @@
 import { Text, View } from 'react-native';
 
 import { t } from '@/i18n';
-import type { MeetingRow, MeetingStatus } from '@/db';
+import type { MeetingRow } from '@/db';
 import { formatWhen } from '@/lib/datetime';
 import { Card } from '@/ui/Card';
+import { Icon } from '@/ui/Icon';
+import { StatusBadge } from '@/ui/StatusBadge';
 import { useTheme } from '@/ui/theme';
 
-import type { Palette } from '@/ui/tokens';
-
-const statusColor = (s: MeetingStatus, c: Palette) =>
-  s === 'recording'
-    ? c.recording
-    : s === 'done' || s === 'ready'
-      ? c.success
-      : s === 'processing'
-        ? c.warning
-        : c.info;
+import { meetingStatusTone, meetingTypeIcon } from './typeIcon';
 
 type Props = {
   meeting: MeetingRow;
@@ -41,24 +34,30 @@ export function MeetingCard({ meeting, now, teamName, highlight, onPress }: Prop
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: th.space.md, minHeight: 48 }}>
         <View
           style={{
-            width: 6,
-            alignSelf: 'stretch',
-            borderRadius: 3,
-            backgroundColor: statusColor(meeting.status, c),
+            width: 40,
+            height: 40,
+            borderRadius: th.radius.md,
+            backgroundColor: c.accentSoft,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
-        />
+        >
+          <Icon name={meetingTypeIcon(meeting.type)} size={22} color={c.accent} />
+        </View>
         <View style={{ flex: 1, gap: th.space.xxs }}>
           <Text numberOfLines={1} style={[th.typography.heading, { color: c.text }]}>
             {meeting.title}
           </Text>
-          <Text style={[th.typography.label, { color: c.accent }]}>
-            {when} · {t.meetings.statuses[meeting.status]}
-          </Text>
+          <Text style={[th.typography.label, { color: c.accent }]}>{when}</Text>
+          <StatusBadge
+            label={t.meetings.statuses[meeting.status]}
+            tone={meetingStatusTone(meeting.status)}
+          />
           <Text numberOfLines={1} style={[th.typography.caption, { color: c.textMuted }]}>
             {meta}
           </Text>
         </View>
-        <Text style={[th.typography.title, { color: c.textMuted }]}>›</Text>
+        <Icon name="chevron-forward" size={20} color={c.textMuted} />
       </View>
     </Card>
   );

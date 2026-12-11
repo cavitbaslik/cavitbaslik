@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
+import { TabHeader } from '@/features/shell';
 import { t } from '@/i18n';
 import { useNow } from '@/lib/useNow';
 import type { MeetingRow, MeetingScope } from '@/db';
@@ -124,7 +125,7 @@ export function MeetingsScreen() {
   );
 
   return (
-    <Screen>
+    <Screen header={<TabHeader title={t.tabs.meetings} />}>
       {list.isError ? (
         <ErrorState
           message={t.meetings.loadError}

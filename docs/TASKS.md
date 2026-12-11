@@ -56,3 +56,4 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [ ] Son onay (K3) — müdür
 
 - [x] Toplu paket 1 (işlevsel): varsayılan tarih "şimdi", hızlı kayıt + planlı seçimi, çift başlık, form klavye, sistem tarih/saat seçici, Ekipler ekranı/modal, kalıcı tema (settings.json) — cihazda doğrulanacak
+- [x] Toplu paket 2 (görsel cila): Ionicons sekme ikonları + magenta seçili, BrandMark/Wordmark, ortak AppHeader (zil rozeti/tema/avatar), magenta hero kart, durum rozetleri, koyu tema kontrast testi, boş durum ikonları — cihazda doğrulanacak

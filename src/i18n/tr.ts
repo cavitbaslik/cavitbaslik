@@ -1,5 +1,11 @@
 export const tr = {
-  app: { name: 'MoMent' },
+  app: { name: 'MoMent', tagline: 'TOPLANTI ASİSTANI' },
+  header: {
+    notifications: (n: number) => (n > 0 ? `Bildirimler, ${n} yeni` : 'Bildirimler'),
+    toLight: 'Açık temaya geç',
+    toDark: 'Koyu temaya geç',
+    account: 'Hesap ve daha fazla',
+  },
   tabs: {
     home: 'Ana Sayfa',
     meetings: 'Toplantılar',
@@ -217,6 +223,7 @@ export const tr = {
     next: 'Sıradaki toplantı',
     nextEmpty: 'Sıradaki toplantı yok',
     plan: 'Toplantı planla',
+    startRecording: 'Kayda başla',
     open: 'Aç',
     stats: {
       month: 'Bu ayki toplantı',
