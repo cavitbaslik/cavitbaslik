@@ -177,7 +177,7 @@ export class GeminiSummarizer implements Summarizer {
     const user =
       (maskedCtx ? `Önceki dilimden bağlam notu:\n${maskedCtx}\n\n` : '') +
       `Transkript dilimi ${input.idx + 1}:\n${masked}`;
-    return this.client.generateReport(SYSTEM_SLICE, user);
+    return { ...(await this.client.generateReport(SYSTEM_SLICE, user)) };
   }
 
   /** Map-reduce "reduce" step: merges slice reports (already masked at slice time) into one. */

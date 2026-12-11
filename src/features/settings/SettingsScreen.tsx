@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/ui/SegmentedControl';
 import { useTheme, useThemeStore, type ThemePreference } from '@/ui/theme';
 
 import { ErrorLogSection } from './ErrorLogSection';
+import { GeminiSection } from './GeminiSection';
 import { ModelsSection } from './ModelsSection';
 import { StorageSection } from './StorageSection';
 
@@ -56,6 +57,7 @@ export function SettingsScreen() {
           <SegmentedControl options={OPTIONS} value={pref} onChange={setPref} />
         </View>
         <ModelsSection />
+        <GeminiSection />
         <StorageSection />
         <ErrorLogSection />
         <View style={{ gap: th.space.sm }}>

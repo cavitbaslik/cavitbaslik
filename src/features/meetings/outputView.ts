@@ -43,6 +43,17 @@ export interface SegmentReportView {
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))) : [];
 
+const actionStrings = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? v.map((x) => {
+        if (typeof x === 'string') return x;
+        const o = (x ?? {}) as { who?: unknown; what?: unknown; due?: unknown };
+        const what = typeof o.what === 'string' ? o.what : JSON.stringify(x);
+        const who = typeof o.who === 'string' && o.who ? `${o.who}: ` : '';
+        return `${who}${what}${typeof o.due === 'string' && o.due ? ` (${o.due})` : ''}`;
+      })
+    : [];
+
 export function buildReports(
   segments: Pick<SegmentRow, 'idx' | 'report_json'>[],
 ): SegmentReportView[] {
@@ -54,7 +65,7 @@ export function buildReports(
       idx: s.idx,
       summary: typeof r.summary === 'string' ? r.summary : '',
       decisions: strings(r.decisions),
-      actions: strings(r.actions),
+      actions: actionStrings(r.actions),
     });
   }
   return out;

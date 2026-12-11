@@ -29,12 +29,12 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [ ] Transkript ekranı + oynatıcı senkronu — mobil
 
 ## Faz 3 — Yapay zekâ çıktıları
-- [ ] PII maskeleme (+ birim testler) — veri-ai
-- [ ] Engine arayüzü: Gemini (Edge Function) ve yerel llama.rn — veri-ai + backend
-- [ ] Dilim raporu (5 dk) + canlı rapor akışı; toplantı sonu nihai rapor (map-reduce, çelişki/tekilleştirme) — veri-ai
-- [ ] Özet/karar/aksiyon JSON şeması + şablonlar (6 toplantı türü) — veri-ai
-- [ ] Çalışma alanı 4 adımlı akış — mobil
-- [ ] Tutanak: taslak, düzenle, onay, PDF/DOCX, dağıtım — mobil + backend
+- [x] PII maskeleme (+ birim testler) — veri-ai (TCKN doğrulamalı, telefon, e-posta, IBAN TR, kart/Luhn)
+- [~] Engine arayüzü: Gemini ✓ (GEÇİCİ: kullanıcının kendi anahtarı, secrets.json; backend Edge Function gelince değişecek) · yerel llama.rn YOK (Faz sonrası; yerel seçiliyse özet atlanır, kullanıcıya bildirilir) — veri-ai + backend
+- [x] Dilim raporu (5 dk) + canlı rapor akışı; toplantı sonu nihai rapor (map-reduce, çelişki/tekilleştirme) — veri-ai
+- [x] Özet/karar/aksiyon JSON şeması + şablonlar (6 toplantı türü) — veri-ai
+- [x] Çalışma alanı 4 adımlı akış — mobil (cihazda doğrulanacak)
+- [~] Tutanak: taslak, düzenle, onay, PDF + HTML + düz metin, paylaşım ✓ (cihazda doğrulanacak) · DOCX ertelendi (ağır kütüphane eklenmedi) · e-posta/push dağıtımı backend ile — mobil + backend
 
 ## Faz 4 — Bulut ve ekip
 - [ ] Supabase şeması + RLS + Auth — backend

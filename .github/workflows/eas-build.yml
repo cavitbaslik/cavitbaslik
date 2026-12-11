@@ -10,6 +10,10 @@ on:
         options:
           - preview
           - development
+      wait:
+        description: Wait for the EAS build to finish (job fails if the build fails)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
   build:
     name: Build Android APK on EAS
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -52,14 +56,17 @@ jobs:
             eas init --force --non-interactive
           fi
 
-      - name: Start build (does not wait)
+      - name: Start build
         run: |
+          if [ "${{ inputs.wait }}" = "true" ]; then
+            WAIT_FLAG="--wait"
+          else
+            WAIT_FLAG="--no-wait"
+          fi
           eas build --platform android --profile "${{ inputs.profile }}" \
-            --non-interactive --no-wait --json | tee build.json
+            --non-interactive $WAIT_FLAG --json | tee build.json
           {
-            echo "### EAS build started"
+            echo "### EAS build"
             echo ""
-            echo "Open the link below on your Android phone when the build finishes (about 15-20 min)."
-            echo ""
-            node -e "const b=JSON.parse(require('fs').readFileSync('build.json','utf8'));const x=Array.isArray(b)?b[0]:b;console.log(x.buildDetailsPageUrl||JSON.stringify(x))"
+            node -e "const b=JSON.parse(require('fs').readFileSync('build.json','utf8'));const x=Array.isArray(b)?b[0]:b;console.log('status: '+(x.status||'started'));console.log(x.buildDetailsPageUrl||'');if(x.artifacts&&x.artifacts.buildUrl)console.log('apk: '+x.artifacts.buildUrl)"
           } >> "$GITHUB_STEP_SUMMARY"
