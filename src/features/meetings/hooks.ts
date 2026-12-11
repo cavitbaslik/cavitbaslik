@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   actionsRepo,
   meetingsRepo,
+  notesRepo,
   participantsRepo,
   segmentsRepo,
   teamsRepo,
@@ -171,4 +172,10 @@ export const useMeetingSegments = (id: string) =>
     queryKey: ['meetings', 'segments', id] as const,
     queryFn: () => segmentsRepo.listByMeeting(id),
     refetchInterval: 3000, // statuses change in the background (queue)
+  });
+
+export const useMeetingNotes = (id: string) =>
+  useQuery({
+    queryKey: ['meetings', 'notes', id] as const,
+    queryFn: () => notesRepo.listByMeeting(id),
   });

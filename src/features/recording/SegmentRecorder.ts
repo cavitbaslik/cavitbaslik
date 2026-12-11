@@ -1,3 +1,4 @@
+import { moveUnique } from './fsSafe';
 import { inProgressBaseName, joinPath, meetingRecordingDir, segmentFileName } from './naming';
 import { detectOrphans, estimateDurationMs } from './orphans';
 import { SEGMENT_MS, isUsableSegment, shouldPrepareNext, shouldRotate } from './segmentPlan';
@@ -51,9 +52,11 @@ export class SegmentRecorder {
   private next: Live | null = null;
   private nextPreparing: Promise<void> | null = null;
   private rotating = false;
+  private rotation: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private closedMs = 0; // total duration of already-closed segments
   private pending: Promise<void>[] = [];
+  private readonly finalized = new WeakSet<Live>();
 
   constructor(private readonly o: SegmentRecorderOptions) {
     this.segmentMs = o.segmentMs ?? SEGMENT_MS;
@@ -114,6 +117,7 @@ export class SegmentRecorder {
     if (this.state === 'idle' || !this.cur) return 0;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    await this.rotation?.catch(() => undefined); // never stop a segment mid-rotation
     await Promise.allSettled(this.pending);
     const last = this.cur;
     const next = this.next;
@@ -153,9 +157,10 @@ export class SegmentRecorder {
       }
       const dir = meetingRecordingDir(this.o.recordingsRoot, orphan.meetingId);
       const dest = joinPath(dir, segmentFileName(orphan.idx, orphan.ext));
+      let finalPath = dest;
       try {
         this.o.fs.ensureDir(dir);
-        this.o.fs.move(orphan.entry.path, dest);
+        finalPath = moveUnique(this.o.fs, orphan.entry.path, dest);
       } catch (e) {
         this.o.onError?.(e);
         continue;
@@ -165,7 +170,7 @@ export class SegmentRecorder {
         idx: orphan.idx,
         startMs: orphan.idx * this.segmentMs,
         durationMs: estimateDurationMs(orphan.entry.size, this.o.backend.bitRate),
-        path: dest,
+        path: finalPath,
         bytes: orphan.entry.size,
       });
     }
@@ -198,7 +203,10 @@ export class SegmentRecorder {
             },
           );
         }
-        if (shouldRotate(elapsed, this.segmentMs)) await this.rotate();
+        if (shouldRotate(elapsed, this.segmentMs)) {
+          this.rotation = this.rotate();
+          await this.rotation;
+        }
       }
     } catch (e) {
       this.o.onError?.(e);
@@ -230,7 +238,8 @@ export class SegmentRecorder {
   /** Moves a stopped file to its final place and notifies; never throws. */
   private async finalize(seg: Live, uri: string | null, durationMs: number) {
     const meetingId = this.meetingId as string;
-    if (!uri) return;
+    if (!uri || this.finalized.has(seg)) return; // closing the same segment twice is a no-op
+    this.finalized.add(seg);
     try {
       const bytes = this.o.fs.sizeOf(uri);
       if (!isUsableSegment(durationMs, bytes)) {
@@ -242,8 +251,7 @@ export class SegmentRecorder {
       let path = uri;
       try {
         this.o.fs.ensureDir(dir);
-        this.o.fs.move(uri, dest);
-        path = dest;
+        path = moveUnique(this.o.fs, uri, dest);
       } catch (e) {
         this.o.onError?.(e); // keep the audio where it is; recoverOrphans will move it later
       }
@@ -270,6 +278,7 @@ export class SegmentRecorder {
     this.cur = null;
     this.next = null;
     this.nextPreparing = null;
+    this.rotation = null;
     this.pending = [];
     this.closedMs = 0;
   }

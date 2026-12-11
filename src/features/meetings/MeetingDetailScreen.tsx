@@ -2,6 +2,12 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { formatDuration } from '@/lib/format';
+import {
+  PlayAllButton,
+  SegmentPlayRow,
+  useSegmentPlayback,
+  type FinishSummary,
+} from '@/features/recording';
 import { getSegmentQueue } from '@/features/recording/services';
 import { canRetry, formatMegabytes } from '@/features/recording/segmentView';
 import { useNow } from '@/lib/useNow';
@@ -14,22 +20,37 @@ import { HeaderButton, Screen } from '@/ui/Screen';
 import { useTheme } from '@/ui/theme';
 
 import { agendaLines } from './form';
+import { MeetingOutput } from './MeetingOutput';
 import {
   useDeleteMeeting,
   useMeeting,
   useMeetingActions,
+  useMeetingNotes,
   useMeetingSegments,
   useParticipants,
   useTeams,
 } from './hooks';
 
-export function MeetingDetailScreen({ id }: { id: string }) {
+export function MeetingDetailScreen({
+  id,
+  saved = null,
+}: {
+  id: string;
+  saved?: FinishSummary | null;
+}) {
   const th = useTheme();
   const now = useNow();
   const meeting = useMeeting(id);
   const participants = useParticipants(id);
   const actions = useMeetingActions(id);
   const segments = useMeetingSegments(id);
+  const notes = useMeetingNotes(id);
+  const playable = (segments.data ?? []).map((sg) => ({
+    id: sg.id,
+    audioPath: sg.audio_path,
+    durationMs: sg.duration_ms ?? 0,
+  }));
+  const playback = useSegmentPlayback(playable);
   const teams = useTeams();
   const del = useDeleteMeeting();
   const m = meeting.data;
@@ -82,6 +103,25 @@ export function MeetingDetailScreen({ id }: { id: string }) {
     return (
       <ScrollView contentContainerStyle={{ padding: th.layout.screenPadding, gap: th.space.lg }}>
         <Text style={[th.typography.display, { color: th.colors.text }]}>{m.title}</Text>
+        {saved ? (
+          <Card>
+            <Text
+              accessibilityRole="alert"
+              style={[th.typography.bodyStrong, { color: th.colors.success }]}
+            >
+              {t.meetings.detail.savedSummary(
+                saved.segments,
+                formatDuration(saved.totalMs),
+                formatMegabytes(saved.bytes),
+              )}
+            </Text>
+            {saved.failed > 0 ? (
+              <Text style={[th.typography.body, { color: th.colors.danger }]}>
+                {t.meetings.detail.savedWarning(saved.failed)}
+              </Text>
+            ) : null}
+          </Card>
+        ) : null}
         <Card>
           <View style={{ gap: th.space.sm }}>
             {row(
@@ -138,43 +178,53 @@ export function MeetingDetailScreen({ id }: { id: string }) {
               {t.meetings.detail.segmentsEmpty}
             </Text>
           ) : (
-            segments.data!.map((sg) => (
-              <Card key={sg.id}>
-                <View style={{ gap: th.space.xs }}>
-                  <Text style={[th.typography.bodyStrong, { color: th.colors.text }]}>
-                    {t.meetings.detail.segmentLabel} {sg.idx + 1} ·{' '}
-                    {formatDuration(sg.duration_ms ?? 0)} · {formatMegabytes(sg.bytes)}
-                  </Text>
-                  <Text
-                    style={[
-                      th.typography.caption,
-                      { color: sg.status === 'failed' ? th.colors.danger : th.colors.textMuted },
-                    ]}
-                  >
-                    {t.meetings.detail.segmentStatus[sg.status]}
-                  </Text>
-                  {sg.error ? (
-                    <Text style={[th.typography.caption, { color: th.colors.danger }]}>
-                      {sg.error}
-                    </Text>
-                  ) : null}
-                  {canRetry(sg.status) ? (
-                    <Button
-                      size="md"
-                      variant="secondary"
-                      label={t.meetings.detail.retrySegment}
-                      onPress={() =>
-                        void getSegmentQueue()
-                          .retryFailed(sg.id)
-                          .finally(() => void segments.refetch())
-                      }
-                    />
-                  ) : null}
-                </View>
-              </Card>
-            ))
+            <>
+              <PlayAllButton ctl={playback} />
+              {playback.error?.id === '' ? (
+                <Text style={[th.typography.caption, { color: th.colors.danger }]}>
+                  {playback.error.message}
+                </Text>
+              ) : null}
+            </>
           )}
+          {(segments.data ?? []).map((sg, i) => (
+            <Card key={sg.id}>
+              <View style={{ gap: th.space.xs }}>
+                <Text style={[th.typography.bodyStrong, { color: th.colors.text }]}>
+                  {t.meetings.detail.segmentLabel} {sg.idx + 1} ·{' '}
+                  {formatDuration(sg.duration_ms ?? 0)} · {formatMegabytes(sg.bytes)}
+                </Text>
+                <Text
+                  style={[
+                    th.typography.caption,
+                    { color: sg.status === 'failed' ? th.colors.danger : th.colors.textMuted },
+                  ]}
+                >
+                  {t.meetings.detail.segmentStatus[sg.status]}
+                </Text>
+                <SegmentPlayRow seg={playable[i]} ctl={playback} />
+                {sg.error ? (
+                  <Text style={[th.typography.caption, { color: th.colors.danger }]}>
+                    {sg.error}
+                  </Text>
+                ) : null}
+                {canRetry(sg.status) ? (
+                  <Button
+                    size="md"
+                    variant="secondary"
+                    label={t.meetings.detail.retrySegment}
+                    onPress={() =>
+                      void getSegmentQueue()
+                        .retryFailed(sg.id)
+                        .finally(() => void segments.refetch())
+                    }
+                  />
+                ) : null}
+              </View>
+            </Card>
+          ))}
         </View>
+        <MeetingOutput segments={segments.data ?? []} notes={notes.data ?? []} />
         <View style={{ gap: th.space.sm }}>
           {h(t.meetings.detail.actions)}
           {(actions.data ?? []).length === 0 ? (

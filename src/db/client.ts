@@ -13,7 +13,9 @@ export function getDb(): Promise<SqlDriver> {
     await runMigrations(d);
     driver = d;
     return d;
-  })().finally(() => {
+  })();
+  // Keep the shared promise until it settles; a failure clears it so the next call retries.
+  opening.catch(() => {
     opening = null;
   });
   return opening;

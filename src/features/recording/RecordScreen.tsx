@@ -14,6 +14,7 @@ import { Button, Card, TextField, useTheme } from '@/ui';
 
 import { LevelMeter } from './LevelMeter';
 import { recordingController, selectTimeline, useRecordingStore } from './RecordingController';
+import { summaryToParams } from './savedSummary';
 import { SegmentTimeline } from './SegmentTimeline';
 
 type Problem = 'permission' | 'storage' | 'busy' | 'error' | null;
@@ -141,7 +142,7 @@ function ActiveRecording({ meetingId, autostart }: { meetingId: string; autostar
   useEffect(() => {
     if (autostart && !autoStarted.current && state === 'idle') {
       autoStarted.current = true;
-      void start();
+      void start().catch((e) => logError('recordScreen.autostart', e));
     }
   }, [autostart, state, start]);
 
@@ -152,7 +153,13 @@ function ActiveRecording({ meetingId, autostart }: { meetingId: string; autostar
         text: t.record.finish,
         style: 'destructive',
         onPress: () =>
-          void recordingController.finish().then(() => replace(`/meeting/${meetingId}`)),
+          void recordingController
+            .finish()
+            .then((sum) => replace(`/meeting/${meetingId}?${summaryToParams(sum)}`))
+            .catch((e) => {
+              logError('recordScreen.finish', e);
+              replace(`/meeting/${meetingId}`);
+            }),
       },
     ]);
   }, [meetingId]);
@@ -173,7 +180,7 @@ function ActiveRecording({ meetingId, autostart }: { meetingId: string; autostar
   }, [confirmExit]);
 
   const onMain = () => {
-    if (state === 'idle') void start();
+    if (state === 'idle') void start().catch((e) => logError('recordScreen.start', e));
     else if (state === 'recording') recordingController.pause();
     else recordingController.resume();
   };

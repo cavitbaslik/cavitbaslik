@@ -56,6 +56,7 @@ export interface FsEntry {
 
 export interface RecordingFs {
   ensureDir(path: string): void;
+  exists(path: string): boolean;
   move(from: string, to: string): void;
   sizeOf(path: string): number;
   remove(path: string): void;

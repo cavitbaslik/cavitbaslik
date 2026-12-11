@@ -4,7 +4,12 @@ import { Alert, Text, View } from 'react-native';
 
 import type { CleanupSuggestion } from '@/ai/storage/StorageBudget';
 import { t } from '@/i18n';
-import { deleteSegmentAudio, getStorageBudget } from '@/features/recording';
+import {
+  deleteSegmentAudio,
+  getStorageBudget,
+  inProgressStats,
+  recordingsStats,
+} from '@/features/recording';
 import { Button } from '@/ui/Button';
 import { useTheme } from '@/ui/theme';
 
@@ -14,10 +19,17 @@ export function StorageSection() {
   const th = useTheme();
   const q = useQuery({ queryKey: ['storage', 'usage'], queryFn: () => getStorageBudget().usage() });
   const usage = q.data ?? null;
+  const folders = useQuery({
+    queryKey: ['storage', 'folders'],
+    queryFn: () => ({ rec: recordingsStats(), prog: inProgressStats() }),
+  });
   const [loadFailed, setLoadFailed] = useState(false);
   const error = q.isError || loadFailed;
   const setError = setLoadFailed;
-  const load = async () => void (await q.refetch());
+  const load = async () => {
+    await q.refetch();
+    await folders.refetch();
+  };
   const [items, setItems] = useState<CleanupSuggestion[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -89,6 +101,24 @@ export function StorageSection() {
           {line(t.settings.storage.audio, usage.audioBytes)}
           {line(t.settings.storage.models, usage.modelBytes)}
           {line(t.settings.storage.free, usage.freeBytes)}
+        </>
+      ) : null}
+      {folders.data ? (
+        <>
+          {[
+            [t.settings.storage.recordingsFolder, folders.data.rec],
+            [t.settings.storage.inProgressFolder, folders.data.prog],
+          ].map(([label, f]) => (
+            <View key={label as string}>
+              <Text style={[th.typography.body, { color: th.colors.text }]}>
+                {label as string}: {t.settings.storage.filesCount((f as { files: number }).files)} ·{' '}
+                {formatBytes((f as { bytes: number }).bytes)}
+              </Text>
+              <Text selectable style={muted}>
+                {(f as { path: string }).path}
+              </Text>
+            </View>
+          ))}
         </>
       ) : null}
       <Button

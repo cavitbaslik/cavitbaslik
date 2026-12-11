@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { meetingsRepo } from '@/db';
 import { logError } from '@/lib/errorLog';
 
+import type { FinishSummary } from './savedSummary';
 import { persistMark, registerClosedSegment } from './registerSegment';
 import { getSegmentQueue, getStorageBudget } from './services';
 import { normalizeLevel, pushLevel } from './level';
@@ -22,13 +23,18 @@ export interface RecordingMark {
   text: string;
 }
 
+let failedSegments = 0;
+
 /** Persists the closed segment (status 'queued') and hands it to the processing queue. */
 export const handleSegmentClosed: SegmentClosedHandler = async (segment) => {
   useRecordingStore.getState().addClosed(segment);
+  // Audio that is still outside the recordings folder (move failed) counts as a warning.
+  if (!segment.path.includes('/recordings/')) failedSegments++;
   try {
     await registerClosedSegment(segment, (id) => getSegmentQueue().enqueue(id));
   } catch (e) {
-    console.warn('[recording] could not persist segment', e);
+    failedSegments++;
+    logError('recording.persistSegment', e);
   }
 };
 
@@ -78,7 +84,8 @@ export const recordingController = {
   /** Recovers crash leftovers and registers them in the DB; call once at app start. Returns how many were recovered. */
   recoverOrphans(): number {
     const found = get().recoverOrphans();
-    for (const s of found) void handleSegmentClosed(s);
+    for (const s of found)
+      void Promise.resolve(handleSegmentClosed(s)).catch((e) => logError('recording.recovered', e));
     return found.length;
   },
 
@@ -88,6 +95,7 @@ export const recordingController = {
       logError(`recording.start/${step}`, e);
       return { ok: false, reason: 'error' };
     };
+    failedSegments = 0;
     useRecordingStore.setState({ closed: [], levels: [], marks: [] });
     try {
       // Before the first segment, rescue any leftovers so they are not overwritten.
@@ -123,11 +131,22 @@ export const recordingController = {
   resume: () => get().resume(),
 
   /** Stops, closes the last segment and moves the meeting to 'processing'. */
-  async finish(): Promise<void> {
+  async finish(): Promise<FinishSummary> {
     const meetingId = get().getSnapshot().meetingId;
-    await get().stop();
-    if (meetingId) await meetingsRepo.update(meetingId, { status: 'processing' });
+    const totalMs = await get().stop();
+    if (meetingId) {
+      await meetingsRepo
+        .update(meetingId, { status: 'processing' })
+        .catch((e) => logError('recording.finish/status', e));
+    }
+    const closed = useRecordingStore.getState().closed;
     useRecordingStore.setState({ snapshot: idle, levels: [] });
+    return {
+      segments: closed.length,
+      totalMs,
+      bytes: closed.reduce((a, c) => a + c.bytes, 0),
+      failed: failedSegments,
+    };
   },
 
   addNote(text: string) {
@@ -144,7 +163,7 @@ function addMark(kind: RecordingMark['kind'], text: string) {
   const meetingId = get().getSnapshot().meetingId;
   if (meetingId) {
     void persistMark(meetingId, { kind, text, atMs }).catch((e) =>
-      console.warn('[recording] could not persist mark', e),
+      logError('recording.persistMark', e),
     );
   }
   useRecordingStore.setState((st) => ({

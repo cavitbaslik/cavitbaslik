@@ -55,7 +55,9 @@ function setup(segmentMs = 10000) {
   };
   const fs: RecordingFs = {
     ensureDir: () => undefined,
+    exists: (p) => files.has(p),
     move: (a, b) => {
+      if (files.has(b)) throw new Error('Destination already exists');
       files.set(b, files.get(a) ?? 0);
       files.delete(a);
     },
@@ -171,5 +173,47 @@ describe('SegmentRecorder', () => {
     expect(s.files.has('/rec/m9/seg-0002.aac')).toBe(true);
     expect(s.files.has('/inprog/rec-m9_3.aac')).toBe(false);
     expect(s.files.has('/inprog/unrelated.txt')).toBe(true);
+  });
+});
+
+describe('SegmentRecorder move safety', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('moves to a suffixed name when the destination already exists (no overwrite, no throw)', async () => {
+    const s = setup();
+    s.files.set('/rec/m1/seg-0000.aac', 1234); // leftover from an earlier attempt
+    await s.rec.start('m1');
+    s.recorders[0].ms = 5000;
+    await s.rec.stop();
+    expect(s.files.get('/rec/m1/seg-0000.aac')).toBe(1234);
+    expect(s.files.get('/rec/m1/seg-0000-1.aac')).toBe(20000);
+    expect(s.closed).toHaveLength(1);
+    expect(s.closed[0].path).toBe('/rec/m1/seg-0000-1.aac');
+  });
+
+  it('recoverOrphans never touches the active recording files', async () => {
+    const s = setup();
+    await s.rec.start('m1');
+    s.files.set('/inprog/rec-m1_0.aac', 9000);
+    expect(s.rec.recoverOrphans()).toEqual([]);
+    expect(s.files.has('/inprog/rec-m1_0.aac')).toBe(true);
+    s.recorders[0].ms = 5000;
+    await s.rec.stop();
+  });
+
+  it('stop during a rotation closes each segment exactly once', async () => {
+    const s = setup(10000);
+    await s.rec.start('m1');
+    s.recorders[0].ms = 7000;
+    jest.advanceTimersByTime(100);
+    await flush();
+    s.recorders[0].ms = 10000;
+    jest.advanceTimersByTime(100); // rotation begins
+    const stopping = s.rec.stop();
+    s.recorders[1].ms = 3000;
+    await stopping;
+    expect(s.closed.map((c) => c.idx)).toEqual([0, 1]);
+    expect(new Set(s.closed.map((c) => c.path)).size).toBe(2);
   });
 });

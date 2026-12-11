@@ -13,6 +13,8 @@ import {
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import { logError } from '@/lib/errorLog';
+
 import { SegmentRecorder } from './SegmentRecorder';
 import type {
   AudioRecorderLike,
@@ -111,6 +113,7 @@ export const expoFs: RecordingFs = {
     const d = new Directory(path);
     if (!d.exists) d.create({ intermediates: true, idempotent: true });
   },
+  exists: (path) => asFile(path).exists,
   move(from, to) {
     asFile(from).move(new File(to));
   },
@@ -158,6 +161,6 @@ export function createSegmentRecorder(
     onSegmentClosed,
     canStart: checkCanStart,
     onTick,
-    onError: (e) => console.warn('[recording]', e),
+    onError: (e) => logError('recording', e),
   });
 }

@@ -20,7 +20,7 @@ export function segmentFileName(idx: number, extension: string) {
 }
 
 export function parseSegmentFileName(name: string): number | null {
-  const m = /^seg-(\d+)\.(aac|m4a|mp3|wav|ogg|opus|flac|mp4|3gp|amr|webm)$/.exec(name);
+  const m = /^seg-(\d+)(?:-\d+)?\.(aac|m4a|mp3|wav|ogg|opus|flac|mp4|3gp|amr|webm)$/.exec(name);
   return m ? Number(m[1]) : null;
 }
 
