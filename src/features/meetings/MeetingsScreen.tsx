@@ -124,7 +124,7 @@ export function MeetingsScreen() {
   );
 
   return (
-    <Screen title={t.meetings.title}>
+    <Screen>
       {list.isError ? (
         <ErrorState
           message={t.meetings.loadError}

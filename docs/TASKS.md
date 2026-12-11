@@ -54,3 +54,5 @@ Opus kapıları (Müdür): **K1** plan onayı · **K2** mimari onayı (Faz 0 son
 - [ ] Güvenlik taraması, bağımlılık denetimi
 - [ ] EAS Build, TestFlight / Play İç Test, mağaza varlıkları
 - [ ] Son onay (K3) — müdür
+
+- [x] Toplu paket 1 (işlevsel): varsayılan tarih "şimdi", hızlı kayıt + planlı seçimi, çift başlık, form klavye, sistem tarih/saat seçici, Ekipler ekranı/modal, kalıcı tema (settings.json) — cihazda doğrulanacak

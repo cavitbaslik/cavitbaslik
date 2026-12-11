@@ -1,14 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useMeeting } from '@/features/meetings';
+import { useMeeting, useMeetingList, useQuickMeeting } from '@/features/meetings';
 import { t } from '@/i18n';
+import { formatWhen } from '@/lib/datetime';
 import { formatDuration } from '@/lib/format';
 import { logError } from '@/lib/errorLog';
 import { go, goBack, replace } from '@/lib/nav';
-import { Button, EmptyState, TextField, useTheme } from '@/ui';
+import { useNow } from '@/lib/useNow';
+import { Button, Card, TextField, useTheme } from '@/ui';
 
 import { LevelMeter } from './LevelMeter';
 import { recordingController, selectTimeline, useRecordingStore } from './RecordingController';
@@ -17,20 +19,89 @@ import { SegmentTimeline } from './SegmentTimeline';
 type Problem = 'permission' | 'storage' | 'busy' | 'error' | null;
 
 export function RecordScreen() {
-  const { meetingId } = useLocalSearchParams<{ meetingId?: string }>();
-  if (!meetingId) {
-    return (
-      <EmptyState
-        message={t.record.noMeeting}
-        actionLabel={t.record.newMeeting}
-        onAction={() => go('/meeting/new')}
-      />
-    );
-  }
-  return <ActiveRecording meetingId={meetingId} />;
+  const { meetingId, autostart } = useLocalSearchParams<{
+    meetingId?: string;
+    autostart?: string;
+  }>();
+  if (!meetingId) return <RecordHome />;
+  return <ActiveRecording meetingId={meetingId} autostart={autostart === '1'} />;
 }
 
-function ActiveRecording({ meetingId }: { meetingId: string }) {
+/** Empty state of the record tab: quick record, pick a planned meeting, or create one. */
+export function RecordHome() {
+  const th = useTheme();
+  const insets = useSafeAreaInsets();
+  const quick = useQuickMeeting();
+  const now = useNow();
+  const planned = useMeetingList({ scope: 'upcoming', limit: 5 });
+  const [failed, setFailed] = useState(false);
+
+  const startQuick = () => {
+    setFailed(false);
+    quick.mutate(undefined, {
+      onSuccess: (m) => replace(`/record?meetingId=${m.id}&autostart=1`),
+      onError: () => setFailed(true),
+    });
+  };
+
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: th.colors.bg }}
+      contentContainerStyle={{
+        padding: th.layout.screenPadding,
+        paddingBottom: Math.max(insets.bottom, th.space.xl),
+        gap: th.space.lg,
+      }}
+    >
+      <Button
+        size="lg"
+        fullWidth
+        loading={quick.isPending}
+        label={`● ${t.record.quickRecord}`}
+        onPress={startQuick}
+      />
+      <Text style={[th.typography.caption, { color: th.colors.textMuted, textAlign: 'center' }]}>
+        {t.record.quickRecordHint}
+      </Text>
+      {failed ? (
+        <Text accessibilityRole="alert" style={[th.typography.body, { color: th.colors.danger }]}>
+          {t.record.quickError}
+        </Text>
+      ) : null}
+
+      <View style={{ gap: th.space.sm }}>
+        <Text style={[th.typography.label, { color: th.colors.text }]}>{t.record.pickPlanned}</Text>
+        {(planned.data ?? []).length === 0 ? (
+          <Text style={[th.typography.body, { color: th.colors.textMuted }]}>
+            {t.record.noPlanned}
+          </Text>
+        ) : (
+          planned.data!.map((m) => (
+            <Card
+              key={m.id}
+              accessibilityLabel={m.title}
+              onPress={() => replace(`/record?meetingId=${m.id}&autostart=1`)}
+            >
+              <Text style={[th.typography.bodyStrong, { color: th.colors.text }]}>{m.title}</Text>
+              <Text style={[th.typography.caption, { color: th.colors.textMuted }]}>
+                {formatWhen(m.scheduled_at, now)}
+              </Text>
+            </Card>
+          ))
+        )}
+      </View>
+
+      <Button
+        fullWidth
+        variant="secondary"
+        label={t.record.createMeeting}
+        onPress={() => go('/meeting/new')}
+      />
+    </ScrollView>
+  );
+}
+
+function ActiveRecording({ meetingId, autostart }: { meetingId: string; autostart?: boolean }) {
   const th = useTheme();
   const c = th.colors;
   const insets = useSafeAreaInsets();
@@ -65,6 +136,14 @@ function ActiveRecording({ meetingId }: { meetingId: string }) {
       setProblem('error');
     }
   }, [meetingId]);
+
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autostart && !autoStarted.current && state === 'idle') {
+      autoStarted.current = true;
+      void start();
+    }
+  }, [autostart, state, start]);
 
   const finish = useCallback(() => {
     Alert.alert(t.record.finishTitle, t.record.finishMessage, [

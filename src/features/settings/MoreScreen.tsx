@@ -10,7 +10,25 @@ export function MoreScreen() {
   const th = useTheme();
   return (
     <Screen title={t.settings.moreTitle} onBack={goBack} backLabel={t.common.close}>
-      <View style={{ padding: th.layout.screenPadding }}>
+      <View style={{ padding: th.layout.screenPadding, gap: th.space.sm }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.settings.teams}
+          onPress={() => go('/teams')}
+          style={{
+            minHeight: th.touch.comfortable,
+            justifyContent: 'center',
+            paddingHorizontal: th.space.lg,
+            borderRadius: th.radius.md,
+            backgroundColor: th.colors.surface,
+            borderWidth: 1,
+            borderColor: th.colors.border,
+          }}
+        >
+          <Text style={[th.typography.bodyStrong, { color: th.colors.text }]}>
+            {t.settings.teams}
+          </Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.settings.title}

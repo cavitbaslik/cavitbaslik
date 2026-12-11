@@ -14,6 +14,7 @@
     "size": "expo export --platform android --output-dir dist && node scripts/check-bundle-size.mjs dist"
   },
   "dependencies": {
+    "@react-native-community/datetimepicker": "^9.2.1",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
     "expo-audio": "~58.0.12",

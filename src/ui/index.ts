@@ -1,5 +1,5 @@
 export { Placeholder } from './Placeholder';
-export { useTheme, useThemeStore, resolveThemeName } from './theme';
+export { useTheme, useThemeStore, hydrateTheme, resolveThemeName } from './theme';
 export type { ThemePreference } from './theme';
 export { Button } from './Button';
 export { Card } from './Card';

@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './theme';
 
 type Props = {
-  title: string;
+  /** Omit when a navigator header (e.g. tab bar) already shows the title. */
+  title?: string;
   children: ReactNode;
   right?: ReactNode;
   onBack?: () => void;
@@ -17,35 +18,43 @@ export function Screen({ title, children, right, onBack, backLabel }: Props) {
   const th = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: th.colors.bg, paddingTop: insets.top }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          minHeight: th.touch.comfortable,
-          paddingHorizontal: th.layout.screenPadding,
-          gap: th.space.sm,
-        }}
-      >
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            onPress={onBack}
-            style={{ width: th.touch.min, height: th.touch.min, justifyContent: 'center' }}
-          >
-            <Text style={[th.typography.title, { color: th.colors.accent }]}>‹</Text>
-          </Pressable>
-        ) : null}
-        <Text
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={[th.typography.title, { color: th.colors.text, flex: 1 }]}
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: th.colors.bg,
+        paddingTop: title === undefined ? 0 : insets.top,
+      }}
+    >
+      {title === undefined ? null : (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            minHeight: th.touch.comfortable,
+            paddingHorizontal: th.layout.screenPadding,
+            gap: th.space.sm,
+          }}
         >
-          {title}
-        </Text>
-        {right}
-      </View>
+          {onBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={backLabel}
+              onPress={onBack}
+              style={{ width: th.touch.min, height: th.touch.min, justifyContent: 'center' }}
+            >
+              <Text style={[th.typography.title, { color: th.colors.accent }]}>‹</Text>
+            </Pressable>
+          ) : null}
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[th.typography.title, { color: th.colors.text, flex: 1 }]}
+          >
+            {title}
+          </Text>
+          {right}
+        </View>
+      )}
       {children}
     </View>
   );

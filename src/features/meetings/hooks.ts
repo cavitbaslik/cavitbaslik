@@ -11,6 +11,7 @@ import {
 } from '@/db';
 import { useSession } from '@/features/auth';
 
+import { quickMeetingTitle } from './quick';
 import { toMeetingInput, validateParticipant, type MeetingFormValues } from './form';
 
 export const meetingKeys = {
@@ -65,6 +66,43 @@ export function useCreateTeam() {
   return useMutation({
     mutationFn: (name: string) => teamsRepo.create({ orgId, name: name.trim() }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['teams'] }),
+  });
+}
+
+export function useRenameTeam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { id: string; name: string }) => teamsRepo.update(a.id, { name: a.name }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teams'] }),
+  });
+}
+
+export function useDeleteTeam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => teamsRepo.softDelete(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['teams'] }),
+  });
+}
+
+/** Quick record: creates an unnamed meeting ("Toplantı GG.AA SS:DD") scheduled for now. */
+export function useQuickMeeting() {
+  const { orgId, userId } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => {
+      const now = Date.now();
+      return meetingsRepo.create({
+        orgId,
+        ownerId: userId,
+        title: quickMeetingTitle(now),
+        scheduledAt: now,
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: meetingKeys.all });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
   });
 }
 

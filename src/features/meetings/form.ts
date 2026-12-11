@@ -5,6 +5,7 @@ import {
   parseDateInput,
   parseTimeInput,
   quickTimes,
+  startOfDay,
 } from '@/lib/datetime';
 import type { LocationMode, MeetingEngine, MeetingInput } from '@/db';
 
@@ -37,7 +38,7 @@ export function emptyMeetingForm(now: number): MeetingFormValues {
   return {
     title: '',
     type: 'other',
-    ...splitDateTime(quickTimes(now).inOneHour),
+    ...splitDateTime(quickTimes(now).now),
     locationMode: 'in_person',
     teamId: null,
     project: '',
@@ -119,4 +120,26 @@ export function toMeetingInput(
     agenda: normalizeAgenda(v.agenda),
     engine: v.engine,
   };
+}
+
+/** Value shown by the system picker: the parsed field, else `fallback` (usually now). */
+export function pickerValue(date: string, time: string, fallback: number): Date {
+  const day = parseDateInput(date);
+  const minutes = parseTimeInput(time);
+  const base = day ?? startOfDay(fallback);
+  const fb = new Date(fallback);
+  const mins = minutes ?? (day === null ? fb.getHours() * 60 + fb.getMinutes() : 9 * 60);
+  return new Date(combineDateTime(base, mins));
+}
+
+/** Applies a picked Date to the text fields; the other field is kept as typed. */
+export function applyPicked(
+  kind: 'date' | 'time',
+  picked: Date,
+  current: { date: string; time: string },
+): { date: string; time: string } {
+  const ts = picked.getTime();
+  return kind === 'date'
+    ? { date: formatDateInput(ts), time: current.time || formatTimeInput(ts) }
+    : { date: current.date || formatDateInput(ts), time: formatTimeInput(ts) };
 }

@@ -5,10 +5,12 @@ import { StatusBar } from 'expo-status-bar';
 
 import { selectIsSignedIn, useAuthStore } from '@/features/auth';
 import { installGlobalErrorHandlers, logError } from '@/lib/errorLog';
+import { hydrateTheme } from '@/ui';
 import { AppErrorBoundary } from '@/ui/AppErrorBoundary';
 import { recordingController, resumeSegmentQueue } from '@/features/recording';
 
 installGlobalErrorHandlers();
+hydrateTheme();
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
@@ -36,6 +38,7 @@ export default function RootLayout() {
             <Stack.Screen name="meeting/[id]/edit" options={{ presentation: 'modal' }} />
             <Stack.Screen name="settings" />
             <Stack.Screen name="more" />
+            <Stack.Screen name="teams" />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="(auth)" />

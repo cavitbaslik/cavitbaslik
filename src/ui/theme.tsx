@@ -1,6 +1,7 @@
 import { useColorScheme } from 'react-native';
 import { create } from 'zustand';
 
+import { expoSettingsFs, loadSettings, saveSettings } from '@/lib/settingsStore';
 import { getTheme, type Theme, type ThemeName } from './tokens';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -10,11 +11,18 @@ interface ThemeState {
   setPreference: (p: ThemePreference) => void;
 }
 
-// TODO: persist the preference (kv table / secure store) in a later phase.
 export const useThemeStore = create<ThemeState>((set) => ({
   preference: 'system',
-  setPreference: (preference) => set({ preference }),
+  setPreference: (preference) => {
+    set({ preference });
+    saveSettings(expoSettingsFs, { theme: preference });
+  },
 }));
+
+/** Reads the saved preference (sync, never throws); call once before first render. */
+export function hydrateTheme(): void {
+  useThemeStore.setState({ preference: loadSettings(expoSettingsFs).theme });
+}
 
 export function resolveThemeName(
   pref: ThemePreference,

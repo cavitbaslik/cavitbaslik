@@ -10,7 +10,10 @@ import { TextField } from '@/ui/TextField';
 import { useTheme } from '@/ui/theme';
 
 import { validateMeetingForm, type MeetingFormErrors, type MeetingFormValues } from './form';
+import { DateTimeFields } from './DateTimeFields';
 import { useCreateTeam, useTeams } from './hooks';
+import { NameModal } from './NameModal';
+import { checkTeamName } from './quick';
 import { ParticipantsEditor } from './ParticipantsEditor';
 import { MEETING_TYPES } from './types';
 
@@ -40,7 +43,7 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
   const th = useTheme();
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState<MeetingFormErrors>({});
-  const [newTeam, setNewTeam] = useState<string | null>(null);
+  const [teamModal, setTeamModal] = useState(false);
   const teams = useTeams();
   const createTeam = useCreateTeam();
   const set = <K extends keyof MeetingFormValues>(k: K, val: MeetingFormValues[K]) =>
@@ -56,12 +59,16 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
     onSubmit(v, r.scheduledAt, next);
   };
 
-  const saveTeam = async () => {
-    const name = (newTeam ?? '').trim();
-    if (!name) return;
-    const team = await createTeam.mutateAsync(name);
+  const saveTeam = async (raw: string) => {
+    const r = checkTeamName(
+      raw,
+      (teams.data ?? []).map((x) => x.name),
+    );
+    if (!r.ok) return t.meetings.errors[r.error];
+    const team = await createTeam.mutateAsync(r.name);
     set('teamId', team.id);
-    setNewTeam(null);
+    setTeamModal(false);
+    return null;
   };
 
   const section = { gap: th.space.sm };
@@ -70,14 +77,15 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={{
           padding: th.layout.screenPadding,
           gap: th.space.lg,
-          paddingBottom: th.space.xl,
+          paddingBottom: 160,
         }}
       >
         <TextField
@@ -117,34 +125,12 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
               onPress={() => applyShortcut(quickTimes(Date.now()).tomorrow9)}
             />
           </View>
-          <View style={{ flexDirection: 'row', gap: th.space.md }}>
-            <View style={{ flex: 3 }}>
-              <TextField
-                label={t.meetings.form.date}
-                value={v.date}
-                onChangeText={(x) => set('date', x)}
-                keyboardType="numbers-and-punctuation"
-                placeholder="GG.AA.YYYY"
-                error={
-                  errors.datetime === 'dateInvalid' || errors.datetime === 'dateNeeded'
-                    ? t.meetings.errors[errors.datetime]
-                    : undefined
-                }
-              />
-            </View>
-            <View style={{ flex: 2 }}>
-              <TextField
-                label={t.meetings.form.time}
-                value={v.time}
-                onChangeText={(x) => set('time', x)}
-                keyboardType="numbers-and-punctuation"
-                placeholder="SS:DD"
-                error={
-                  errors.datetime === 'timeInvalid' ? t.meetings.errors.timeInvalid : undefined
-                }
-              />
-            </View>
-          </View>
+          <DateTimeFields
+            date={v.date}
+            time={v.time}
+            error={errors.datetime}
+            onChange={(x) => setV((s0) => ({ ...s0, ...x }))}
+          />
         </View>
 
         <View style={section}>
@@ -177,25 +163,12 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
                 onPress={() => set('teamId', x.id)}
               />
             ))}
-            <Chip label={t.meetings.form.newTeam} tone="accent" onPress={() => setNewTeam('')} />
+            <Chip
+              label={t.meetings.form.newTeam}
+              tone="accent"
+              onPress={() => setTeamModal(true)}
+            />
           </View>
-          {newTeam !== null ? (
-            <View style={{ flexDirection: 'row', gap: th.space.sm, alignItems: 'flex-end' }}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label={t.meetings.form.newTeamName}
-                  value={newTeam}
-                  onChangeText={setNewTeam}
-                />
-              </View>
-              <Button
-                label={t.common.add}
-                variant="secondary"
-                onPress={() => void saveTeam()}
-                loading={createTeam.isPending}
-              />
-            </View>
-          ) : null}
         </View>
 
         <TextField
@@ -228,58 +201,56 @@ export function MeetingForm({ initial, mode, busy, error, onSubmit, onCancel }: 
             {error}
           </Text>
         ) : null}
-      </ScrollView>
-
-      <View
-        style={{
-          padding: th.layout.screenPadding,
-          gap: th.space.sm,
-          borderTopWidth: 1,
-          borderTopColor: th.colors.border,
-          backgroundColor: th.colors.surface,
-        }}
-      >
-        {mode === 'create' ? (
-          <>
+        <View style={{ gap: th.space.sm }}>
+          {mode === 'create' ? (
+            <>
+              <Button
+                size="lg"
+                fullWidth
+                loading={busy}
+                label={t.meetings.form.createAndRecord}
+                onPress={() => submit('record')}
+              />
+              <Button
+                fullWidth
+                variant="secondary"
+                disabled={busy}
+                label={t.meetings.form.createAndUpload}
+                onPress={() => submit('upload')}
+              />
+              <Button
+                fullWidth
+                variant="secondary"
+                disabled={busy}
+                label={t.meetings.form.create}
+                onPress={() => submit('none')}
+              />
+            </>
+          ) : (
             <Button
               size="lg"
               fullWidth
               loading={busy}
-              label={t.meetings.form.createAndRecord}
-              onPress={() => submit('record')}
-            />
-            <Button
-              fullWidth
-              variant="secondary"
-              disabled={busy}
-              label={t.meetings.form.createAndUpload}
-              onPress={() => submit('upload')}
-            />
-            <Button
-              fullWidth
-              variant="secondary"
-              disabled={busy}
-              label={t.meetings.form.create}
+              label={t.meetings.form.saveChanges}
               onPress={() => submit('none')}
             />
-          </>
-        ) : (
+          )}
           <Button
-            size="lg"
             fullWidth
-            loading={busy}
-            label={t.meetings.form.saveChanges}
-            onPress={() => submit('none')}
+            variant="ghost"
+            disabled={busy}
+            label={t.common.cancel}
+            onPress={onCancel}
           />
-        )}
-        <Button
-          fullWidth
-          variant="ghost"
-          disabled={busy}
-          label={t.common.cancel}
-          onPress={onCancel}
-        />
-      </View>
+        </View>
+      </ScrollView>
+      <NameModal
+        visible={teamModal}
+        title={t.teams.newTeamTitle}
+        confirmLabel={t.common.add}
+        onSubmit={saveTeam}
+        onClose={() => setTeamModal(false)}
+      />
     </KeyboardAvoidingView>
   );
 }
